@@ -1,0 +1,256 @@
+name: Verify and Submit zkGolf (Lean 4.33.1)
+
+on:
+  push:
+    paths:
+      - "candidates/**"
+  workflow_dispatch:
+    inputs:
+      challenges:
+        description: "Comma-separated challenges (fgf2,sgf2,fbls,sbls) or 'all'"
+        required: false
+        default: "all"
+      submit:
+        description: "Auto-submit candidates with submit=true when in-flight < 3"
+        type: boolean
+        default: false
+
+jobs:
+  detect:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.find.outputs.matrix }}
+      has_work: ${{ steps.find.outputs.has_work }}
+      do_submit: ${{ steps.find.outputs.do_submit }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - id: find
+        run: |
+          python3 - << 'EOF' >> "$GITHUB_OUTPUT"
+          import json
+          from pathlib import Path
+
+          DEFAULTS = {
+              "fgf2": {
+                  "name": "fgf2",
+                  "slug": "babyjubjub-fixed-base-scalar-mul-gf2",
+                  "root_module": "Solution.BabyJubJubScalarMulFixedBaseGF2.Main",
+                  "base_id": "40d3f4e5-c435-4a7f-8ee7-68754cb8b4a9",
+              },
+              "sbls": {
+                  "name": "sbls",
+                  "slug": "babyjubjub-scalar-mul-bls12-381",
+                  "root_module": "Solution.BabyJubJubScalarMulBLS12381.Main",
+                  "base_id": "0ea9a3d4-4f0a-49a6-b802-e51c33cb3cac",
+              },
+              "fbls": {
+                  "name": "fbls",
+                  "slug": "babyjubjub-fixed-base-scalar-mul-bls12-381",
+                  "root_module": "Solution.BabyJubJubScalarMulFixedBaseBLS12381.Main",
+                  "base_id": "e482f304-a21e-47a4-99a7-2ddd88fc4512",
+              },
+              "sgf2": {
+                  "name": "sgf2",
+                  "slug": "babyjubjub-scalar-mul-gf2",
+                  "root_module": "Solution.BabyJubJubScalarMulGF2.Main",
+                  "base_id": "c3ae1a7b-24a7-4217-8e90-e624398e333b",
+              },
+          }
+
+          event = "${{ github.event_name }}"
+          req = "${{ inputs.challenges }}".strip()
+          do_submit = "true" if event != "workflow_dispatch" else str("${{ inputs.submit }}").lower()
+
+          if event == "workflow_dispatch" and req and req != "all":
+              names = [x.strip() for x in req.split(",") if x.strip() in DEFAULTS]
+          else:
+              names = list(DEFAULTS.keys())
+
+          items = []
+          for name in names:
+              item = dict(DEFAULTS[name])
+              cand = Path("candidates") / name
+              meta = cand / "meta.json"
+              if meta.exists():
+                  m = json.loads(meta.read_text())
+                  item["base_id"] = m.get("base_id", item["base_id"])
+                  item["allocations"] = str(m.get("allocations", ""))
+                  item["constraints"] = str(m.get("constraints", ""))
+                  item["description"] = m.get("description", f"{name} candidate")
+                  item["submit"] = bool(m.get("submit", True))
+              else:
+                  item["allocations"] = ""
+                  item["constraints"] = ""
+                  item["description"] = f"{name} baseline check"
+                  item["submit"] = False
+              items.append(item)
+
+          print(f"matrix={json.dumps({'include': items})}")
+          print(f"has_work={'true' if items else 'false'}")
+          print(f"do_submit={do_submit}")
+          EOF
+
+  verify:
+    needs: detect
+    if: needs.detect.outputs.has_work == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.detect.outputs.matrix) }}
+    env:
+      LEAN_VERSION: "leanprover/lean4:v4.33.1"
+
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Cache elan & Lean v4.33.1
+        uses: actions/cache@v4
+        id: cache-elan
+        with:
+          path: ~/.elan
+          key: elan-${{ runner.os }}-v4.33.1
+
+      - name: Setup elan if cache miss
+        if: steps.cache-elan.outputs.cache-hit != 'true'
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain "$LEAN_VERSION"
+
+      - name: Add elan to PATH
+        run: echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Clone zk-golf-challenges
+        run: |
+          git clone --depth 1 https://github.com/zksecurity/zk-golf-challenges.git /tmp/zk-golf-challenges
+
+      - name: Cache Mathlib & challenge oleans
+        uses: actions/cache@v4
+        with:
+          path: |
+            /tmp/zk-golf-challenges/challenges/lean/.lake/packages
+            /tmp/zk-golf-challenges/challenges/lean/.lake/build
+          key: zkgolf-lean-${{ runner.os }}-v4.33.1-${{ hashFiles('/tmp/zk-golf-challenges/challenges/lean/lake-manifest.json') }}
+          restore-keys: |
+            zkgolf-lean-${{ runner.os }}-v4.33.1-
+
+      - name: Fetch Mathlib cache
+        working-directory: /tmp/zk-golf-challenges/challenges/lean
+        run: lake exe cache get || true
+
+      - name: Fetch public base tarball from zk.golf and overlay patches
+        run: |
+          PKG_DIR="$(echo "${{ matrix.root_module }}" | cut -d. -f2)"
+          DEST="/tmp/zk-golf-challenges/challenges/lean/Solution/${PKG_DIR}"
+          WORK="/tmp/assembled_${{ matrix.name }}"
+          rm -rf "$WORK" "$DEST" && mkdir -p "$WORK" "$DEST"
+          curl -sSL --fail --max-time 120 \
+            -H "User-Agent: Mozilla/5.0 (compatible; Google-Agent; +https://developers.google.com/crawling/docs/crawlers-fetchers/google-agent)" \
+            "https://zk.golf/api/submissions/${{ matrix.base_id }}/download" -o /tmp/base_${{ matrix.name }}.tar.gz
+          tar -xzf /tmp/base_${{ matrix.name }}.tar.gz -C "$WORK"
+          if [ -d "candidates/${{ matrix.name }}" ] && ls "candidates/${{ matrix.name }}"/*.lean >/dev/null 2>&1; then
+            cp "candidates/${{ matrix.name }}"/*.lean "$WORK/"
+          fi
+          cp "$WORK"/*.lean "$DEST/"
+
+      - name: Static scan (${{ matrix.name }})
+        run: |
+          python3 - << 'EOF'
+          import re
+          from pathlib import Path
+          root = Path("/tmp/assembled_${{ matrix.name }}")
+          files = sorted(root.glob("*.lean"))
+          total = sum(p.stat().st_size for p in files)
+          assert files, f"No .lean files in {root}"
+          assert len(files) <= 998, f"{len(files)} > 998 files"
+          assert total <= 16_777_216, f"{total} > 16 MiB"
+          banned = re.compile(r"\b(sorry|admit|native_decide|Lean\.ofReduceBool|Lean\.trustCompiler)\b|^\s*axiom\b", re.M)
+          hits = []
+          for p in files:
+              txt = p.read_text()
+              for m in banned.finditer(txt):
+                  ln = txt[:m.start()].count("\n") + 1
+                  line = txt.splitlines()[ln - 1].strip()
+                  if not line.startswith("--"):
+                      hits.append(f"{p.name}:{ln}: {m.group(0)} | {line}")
+          assert not hits, "Banned tokens:\n" + "\n".join(hits[:20])
+          print(f"Static scan OK [{root}]: {len(files)} files, {total:,} bytes, 0 banned tokens.")
+          EOF
+
+      - name: Build ${{ matrix.root_module }} in Lean v4.33.1
+        working-directory: /tmp/zk-golf-challenges/challenges/lean
+        run: |
+          lake env lean -v
+          lake build "${{ matrix.root_module }}"
+
+      - name: Save passing submission metadata
+        if: matrix.submit == true
+        uses: actions/upload-artifact@v4
+        with:
+          name: passed-${{ matrix.name }}
+          path: candidates/${{ matrix.name }}/meta.json
+          retention-days: 7
+
+  submit:
+    needs: [detect, verify]
+    if: always() && needs.detect.outputs.has_work == 'true' && needs.detect.outputs.do_submit == 'true'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: zkgolf-submit-queue
+      cancel-in-progress: false
+    env:
+      ZKGOLF_API_KEY: ${{ secrets.ZKGOLF_API_KEY }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download passing candidate markers
+        uses: actions/download-artifact@v4
+        with:
+          pattern: passed-*
+          path: /tmp/passed
+
+      - name: Submit passing candidates within 3-slot cap
+        run: |
+          python3 - << 'EOF'
+          import json, re, subprocess
+          from pathlib import Path
+
+          passed = sorted(Path("/tmp/passed").glob("passed-*/meta.json"))
+          if not passed:
+              print("No passing candidates to submit.")
+              raise SystemExit(0)
+
+          for meta_path in passed:
+              name = meta_path.parent.name.removeprefix("passed-")
+              m = json.loads(meta_path.read_text())
+              if not m.get("submit", True):
+                  continue
+              out = subprocess.check_output(["python3", "zkgolf_ops.py", "latest", "1"], text=True)
+              match = re.search(r"In-flight account-wide:\s*(\d+)/3", out)
+              inflight = int(match.group(1)) if match else 3
+              print(f"[{name}] Current account-wide in-flight: {inflight}/3")
+              if inflight >= 3:
+                  print(f"Flight cap full ({inflight}/3); leaving {name} for next cycle.")
+                  break
+              work = Path(f"/tmp/submit_{name}")
+              work.mkdir(parents=True, exist_ok=True)
+              base_id = m["base_id"]
+              subprocess.check_call([
+                  "curl", "-sSL", "--fail", "--max-time", "120",
+                  "-H", "User-Agent: Mozilla/5.0 (compatible; Google-Agent; +https://developers.google.com/crawling/docs/crawlers-fetchers/google-agent)",
+                  f"https://zk.golf/api/submissions/{base_id}/download",
+                  "-o", f"/tmp/base_sub_{name}.tar.gz",
+              ])
+              subprocess.check_call(["tar", "-xzf", f"/tmp/base_sub_{name}.tar.gz", "-C", str(work)])
+              cand = Path(f"candidates/{name}")
+              for lf in cand.glob("*.lean"):
+                  (work / lf.name).write_bytes(lf.read_bytes())
+              subprocess.check_call([
+                  "python3", "zkgolf_ops.py", "submit",
+                  m["slug"], str(work), str(m["allocations"]), str(m["constraints"]), m["description"],
+              ])
+          EOF
