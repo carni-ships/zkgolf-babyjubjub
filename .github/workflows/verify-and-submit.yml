@@ -6,76 +6,88 @@ on:
       - "candidates/**"
   workflow_dispatch:
     inputs:
-      slug:
-        description: "Challenge slug (e.g. babyjubjub-fixed-base-scalar-mul-bls12-381)"
-        required: true
-      candidate_dir:
-        description: "Path to flat .lean candidate directory"
-        required: true
-      root_module:
-        description: "Lean root module (e.g. Solution.BabyJubJubScalarMulFixedBaseBLS12381.Main)"
-        required: true
-      allocations:
-        description: "Claimed allocations"
-        required: true
-      constraints:
-        description: "Claimed constraints"
-        required: true
-      description:
-        description: "Submission description"
-        required: true
+      challenges:
+        description: "Comma-separated candidate dirs to verify (e.g. fgf2,sgf2,fbls,sbls) or 'all'"
+        required: false
+        default: "all"
       submit:
-        description: "Submit to zk.golf if verification passes and a flight slot is open"
+        description: "Auto-submit passing builds to zk.golf when account-wide in-flight < 3"
         type: boolean
         default: true
 
 jobs:
+  detect:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.find.outputs.matrix }}
+      has_work: ${{ steps.find.outputs.has_work }}
+      do_submit: ${{ steps.find.outputs.do_submit }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - id: find
+        run: |
+          python3 - << 'EOF' >> "$GITHUB_OUTPUT"
+          import json, os, subprocess
+          from pathlib import Path
+
+          event = "${{ github.event_name }}"
+          req = "${{ inputs.challenges }}".strip()
+          do_submit = "true" if event != "workflow_dispatch" else str("${{ inputs.submit }}").lower()
+
+          dirs = []
+          cand_root = Path("candidates")
+          if event == "workflow_dispatch" and req and req != "all":
+              dirs = [cand_root / x.strip() for x in req.split(",") if x.strip()]
+          elif event == "workflow_dispatch":
+              dirs = sorted([p for p in cand_root.iterdir() if p.is_dir()]) if cand_root.exists() else []
+          else:
+              out = subprocess.check_output(
+                  ["git", "diff", "--name-only", "HEAD~1", "HEAD", "--", "candidates/"],
+                  text=True,
+              )
+              names = sorted({line.split("/")[1] for line in out.splitlines() if len(line.split("/")) >= 2})
+              dirs = [cand_root / n for n in names]
+
+          items = []
+          for d in dirs:
+              meta = d / "meta.json"
+              if d.is_dir() and meta.exists():
+                  m = json.loads(meta.read_text())
+                  items.append({
+                      "name": d.name,
+                      "candidate_dir": str(d),
+                      "slug": m["slug"],
+                      "root_module": m["root_module"],
+                      "allocations": str(m["allocations"]),
+                      "constraints": str(m["constraints"]),
+                      "description": m["description"],
+                      "submit": bool(m.get("submit", True)),
+                  })
+
+          print(f"matrix={json.dumps({'include': items})}")
+          print(f"has_work={'true' if items else 'false'}")
+          print(f"do_submit={do_submit}")
+          EOF
+
   verify:
+    needs: detect
+    if: needs.detect.outputs.has_work == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.detect.outputs.matrix) }}
     env:
-      ZKGOLF_API_KEY: ${{ secrets.ZKGOLF_API_KEY }}
       LEAN_VERSION: "leanprover/lean4:v4.33.1"
 
     steps:
       - name: Checkout repo
         uses: actions/checkout@v4
-        with:
-          fetch-depth: 2
 
-      - name: Resolve candidate metadata
-        id: meta
-        run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            echo "slug=${{ inputs.slug }}" >> "$GITHUB_OUTPUT"
-            echo "candidate_dir=${{ inputs.candidate_dir }}" >> "$GITHUB_OUTPUT"
-            echo "root_module=${{ inputs.root_module }}" >> "$GITHUB_OUTPUT"
-            echo "allocations=${{ inputs.allocations }}" >> "$GITHUB_OUTPUT"
-            echo "constraints=${{ inputs.constraints }}" >> "$GITHUB_OUTPUT"
-            echo "description=${{ inputs.description }}" >> "$GITHUB_OUTPUT"
-            echo "submit=${{ inputs.submit }}" >> "$GITHUB_OUTPUT"
-          else
-            CHANGED_DIR=$(git diff --name-only HEAD~1 HEAD -- 'candidates/' | awk -F/ 'NF>=2 {print $1"/"$2}' | head -n 1)
-            if [ -z "$CHANGED_DIR" ] || [ ! -f "$CHANGED_DIR/meta.json" ]; then
-              echo "No candidates/<challenge>/meta.json found in push; skipping."
-              echo "skip=true" >> "$GITHUB_OUTPUT"
-              exit 0
-            fi
-            python3 - << EOF >> "$GITHUB_OUTPUT"
-          import json
-          m = json.load(open("$CHANGED_DIR/meta.json"))
-          print(f"slug={m['slug']}")
-          print(f"candidate_dir=$CHANGED_DIR")
-          print(f"root_module={m['root_module']}")
-          print(f"allocations={m['allocations']}")
-          print(f"constraints={m['constraints']}")
-          print(f"description={m['description']}")
-          print(f"submit={str(m.get('submit', True)).lower()}")
-          EOF
-          fi
-
-      - name: Install elan & Lean v4.33.1
-        if: steps.meta.outputs.skip != 'true'
+      - name: Cache elan & Lean v4.33.1
         uses: actions/cache@v4
         id: cache-elan
         with:
@@ -83,21 +95,18 @@ jobs:
           key: elan-${{ runner.os }}-v4.33.1
 
       - name: Setup elan if cache miss
-        if: steps.meta.outputs.skip != 'true' && steps.cache-elan.outputs.cache-hit != 'true'
+        if: steps.cache-elan.outputs.cache-hit != 'true'
         run: |
           curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain "$LEAN_VERSION"
 
       - name: Add elan to PATH
-        if: steps.meta.outputs.skip != 'true'
         run: echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
 
       - name: Clone zk-golf-challenges
-        if: steps.meta.outputs.skip != 'true'
         run: |
           git clone --depth 1 https://github.com/zksecurity/zk-golf-challenges.git /tmp/zk-golf-challenges
 
       - name: Cache Mathlib & challenge oleans
-        if: steps.meta.outputs.skip != 'true'
         uses: actions/cache@v4
         with:
           path: |
@@ -108,18 +117,15 @@ jobs:
             zkgolf-lean-${{ runner.os }}-v4.33.1-
 
       - name: Fetch Mathlib cache
-        if: steps.meta.outputs.skip != 'true'
         working-directory: /tmp/zk-golf-challenges/challenges/lean
-        run: |
-          lake exe cache get || true
+        run: lake exe cache get || true
 
-      - name: Static scan (banned tokens, file count, 16 MiB cap)
-        if: steps.meta.outputs.skip != 'true'
+      - name: Static scan (${{ matrix.name }})
         run: |
           python3 - << 'EOF'
           import re
           from pathlib import Path
-          root = Path("${{ steps.meta.outputs.candidate_dir }}")
+          root = Path("${{ matrix.candidate_dir }}")
           files = sorted(root.glob("*.lean"))
           total = sum(p.stat().st_size for p in files)
           assert files, f"No .lean files in {root}"
@@ -135,27 +141,72 @@ jobs:
                   if not line.startswith("--"):
                       hits.append(f"{p.name}:{ln}: {m.group(0)} | {line}")
           assert not hits, "Banned tokens:\n" + "\n".join(hits[:20])
-          print(f"Static scan OK: {len(files)} files, {total:,} bytes, 0 banned tokens.")
+          print(f"Static scan OK [{root}]: {len(files)} files, {total:,} bytes, 0 banned tokens.")
           EOF
 
-      - name: Build module sequentially in Lean v4.33.1
-        if: steps.meta.outputs.skip != 'true'
+      - name: Build ${{ matrix.root_module }} in Lean v4.33.1
         working-directory: /tmp/zk-golf-challenges/challenges/lean
         run: |
           lake env lean -v
-          PKG_DIR="$(echo "${{ steps.meta.outputs.root_module }}" | cut -d. -f2)"
+          PKG_DIR="$(echo "${{ matrix.root_module }}" | cut -d. -f2)"
           DEST="/tmp/zk-golf-challenges/challenges/lean/Solution/${PKG_DIR}"
           mkdir -p "$DEST"
-          cp "$GITHUB_WORKSPACE/${{ steps.meta.outputs.candidate_dir }}"/*.lean "$DEST/"
-          lake build "${{ steps.meta.outputs.root_module }}"
+          cp "$GITHUB_WORKSPACE/${{ matrix.candidate_dir }}"/*.lean "$DEST/"
+          lake build "${{ matrix.root_module }}"
 
-      - name: Auto-submit to zk.golf if passing and flight slot is open
-        if: steps.meta.outputs.skip != 'true' && steps.meta.outputs.submit == 'true'
+      - name: Record passing candidate artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: passed-${{ matrix.name }}
+          path: ${{ matrix.candidate_dir }}/meta.json
+          retention-days: 7
+
+  submit:
+    needs: [detect, verify]
+    if: always() && needs.detect.outputs.has_work == 'true' && needs.detect.outputs.do_submit == 'true'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: zkgolf-submit-queue
+      cancel-in-progress: false
+    env:
+      ZKGOLF_API_KEY: ${{ secrets.ZKGOLF_API_KEY }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download passing candidate markers
+        uses: actions/download-artifact@v4
+        with:
+          pattern: passed-*
+          path: /tmp/passed
+
+      - name: Submit passing candidates within 3-slot cap
         run: |
-          INFLIGHT=$(python3 zkgolf_ops.py latest 1 | grep -oE 'In-flight account-wide: [0-9]+' | awk '{print $NF}')
-          echo "Current account-wide in-flight: ${INFLIGHT}/3"
-          if [ "${INFLIGHT:-3}" -ge 3 ]; then
-            echo "Skipping submit: all 3 account-wide flight slots are occupied."
-            exit 0
-          fi
-          python3 zkgolf_ops.py submit "${{ steps.meta.outputs.slug }}" "${{ steps.meta.outputs.candidate_dir }}" "${{ steps.meta.outputs.allocations }}" "${{ steps.meta.outputs.constraints }}" "${{ steps.meta.outputs.description }}"
+          python3 - << 'EOF'
+          import json, re, subprocess
+          from pathlib import Path
+
+          passed = sorted(Path("/tmp/passed").glob("passed-*/meta.json"))
+          if not passed:
+              print("No passing candidates to submit.")
+              raise SystemExit(0)
+
+          for meta_path in passed:
+              name = meta_path.parent.name.removeprefix("passed-")
+              m = json.loads(meta_path.read_text())
+              if not m.get("submit", True):
+                  print(f"Skipping {name}: submit=false in meta.json")
+                  continue
+              out = subprocess.check_output(["python3", "zkgolf_ops.py", "latest", "1"], text=True)
+              match = re.search(r"In-flight account-wide:\s*(\d+)/3", out)
+              inflight = int(match.group(1)) if match else 3
+              print(f"[{name}] Current account-wide in-flight: {inflight}/3")
+              if inflight >= 3:
+                  print(f"Flight cap full ({inflight}/3); leaving {name} for next cycle.")
+                  break
+              cand_dir = f"candidates/{name}"
+              subprocess.check_call([
+                  "python3", "zkgolf_ops.py", "submit",
+                  m["slug"], cand_dir, str(m["allocations"]), str(m["constraints"]), m["description"],
+              ])
+          EOF
