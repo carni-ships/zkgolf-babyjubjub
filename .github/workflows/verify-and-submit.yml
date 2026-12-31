@@ -4,7 +4,6 @@ on:
   push:
     paths:
       - "candidates/**"
-      - ".github/workflows/verify-and-submit.yml"
   workflow_dispatch:
     inputs:
       slug:
@@ -28,7 +27,7 @@ on:
       submit:
         description: "Submit to zk.golf if verification passes and a flight slot is open"
         type: boolean
-        default: false
+        default: true
 
 jobs:
   verify:
@@ -41,8 +40,42 @@ jobs:
     steps:
       - name: Checkout repo
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Resolve candidate metadata
+        id: meta
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "slug=${{ inputs.slug }}" >> "$GITHUB_OUTPUT"
+            echo "candidate_dir=${{ inputs.candidate_dir }}" >> "$GITHUB_OUTPUT"
+            echo "root_module=${{ inputs.root_module }}" >> "$GITHUB_OUTPUT"
+            echo "allocations=${{ inputs.allocations }}" >> "$GITHUB_OUTPUT"
+            echo "constraints=${{ inputs.constraints }}" >> "$GITHUB_OUTPUT"
+            echo "description=${{ inputs.description }}" >> "$GITHUB_OUTPUT"
+            echo "submit=${{ inputs.submit }}" >> "$GITHUB_OUTPUT"
+          else
+            CHANGED_DIR=$(git diff --name-only HEAD~1 HEAD -- 'candidates/' | awk -F/ 'NF>=2 {print $1"/"$2}' | head -n 1)
+            if [ -z "$CHANGED_DIR" ] || [ ! -f "$CHANGED_DIR/meta.json" ]; then
+              echo "No candidates/<challenge>/meta.json found in push; skipping."
+              echo "skip=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            python3 - << EOF >> "$GITHUB_OUTPUT"
+          import json
+          m = json.load(open("$CHANGED_DIR/meta.json"))
+          print(f"slug={m['slug']}")
+          print(f"candidate_dir=$CHANGED_DIR")
+          print(f"root_module={m['root_module']}")
+          print(f"allocations={m['allocations']}")
+          print(f"constraints={m['constraints']}")
+          print(f"description={m['description']}")
+          print(f"submit={str(m.get('submit', True)).lower()}")
+          EOF
+          fi
 
       - name: Install elan & Lean v4.33.1
+        if: steps.meta.outputs.skip != 'true'
         uses: actions/cache@v4
         id: cache-elan
         with:
@@ -50,18 +83,21 @@ jobs:
           key: elan-${{ runner.os }}-v4.33.1
 
       - name: Setup elan if cache miss
-        if: steps.cache-elan.outputs.cache-hit != 'true'
+        if: steps.meta.outputs.skip != 'true' && steps.cache-elan.outputs.cache-hit != 'true'
         run: |
           curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain "$LEAN_VERSION"
 
       - name: Add elan to PATH
+        if: steps.meta.outputs.skip != 'true'
         run: echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
 
       - name: Clone zk-golf-challenges
+        if: steps.meta.outputs.skip != 'true'
         run: |
           git clone --depth 1 https://github.com/zksecurity/zk-golf-challenges.git /tmp/zk-golf-challenges
 
       - name: Cache Mathlib & challenge oleans
+        if: steps.meta.outputs.skip != 'true'
         uses: actions/cache@v4
         with:
           path: |
@@ -72,17 +108,18 @@ jobs:
             zkgolf-lean-${{ runner.os }}-v4.33.1-
 
       - name: Fetch Mathlib cache
+        if: steps.meta.outputs.skip != 'true'
         working-directory: /tmp/zk-golf-challenges/challenges/lean
         run: |
           lake exe cache get || true
 
       - name: Static scan (banned tokens, file count, 16 MiB cap)
-        if: github.event_name == 'workflow_dispatch'
+        if: steps.meta.outputs.skip != 'true'
         run: |
           python3 - << 'EOF'
-          import os, re, sys
+          import re
           from pathlib import Path
-          root = Path("${{ inputs.candidate_dir }}")
+          root = Path("${{ steps.meta.outputs.candidate_dir }}")
           files = sorted(root.glob("*.lean"))
           total = sum(p.stat().st_size for p in files)
           assert files, f"No .lean files in {root}"
@@ -102,18 +139,18 @@ jobs:
           EOF
 
       - name: Build module sequentially in Lean v4.33.1
-        if: github.event_name == 'workflow_dispatch'
+        if: steps.meta.outputs.skip != 'true'
         working-directory: /tmp/zk-golf-challenges/challenges/lean
         run: |
           lake env lean -v
-          PKG_DIR="$(echo "${{ inputs.root_module }}" | cut -d. -f2)"
+          PKG_DIR="$(echo "${{ steps.meta.outputs.root_module }}" | cut -d. -f2)"
           DEST="/tmp/zk-golf-challenges/challenges/lean/Solution/${PKG_DIR}"
           mkdir -p "$DEST"
-          cp "$GITHUB_WORKSPACE/${{ inputs.candidate_dir }}"/*.lean "$DEST/"
-          lake build "${{ inputs.root_module }}"
+          cp "$GITHUB_WORKSPACE/${{ steps.meta.outputs.candidate_dir }}"/*.lean "$DEST/"
+          lake build "${{ steps.meta.outputs.root_module }}"
 
-      - name: Submit to zk.golf if requested and slot is open
-        if: github.event_name == 'workflow_dispatch' && inputs.submit == true
+      - name: Auto-submit to zk.golf if passing and flight slot is open
+        if: steps.meta.outputs.skip != 'true' && steps.meta.outputs.submit == 'true'
         run: |
           INFLIGHT=$(python3 zkgolf_ops.py latest 1 | grep -oE 'In-flight account-wide: [0-9]+' | awk '{print $NF}')
           echo "Current account-wide in-flight: ${INFLIGHT}/3"
@@ -121,4 +158,4 @@ jobs:
             echo "Skipping submit: all 3 account-wide flight slots are occupied."
             exit 0
           fi
-          python3 zkgolf_ops.py submit "${{ inputs.slug }}" "${{ inputs.candidate_dir }}" "${{ inputs.allocations }}" "${{ inputs.constraints }}" "${{ inputs.description }}"
+          python3 zkgolf_ops.py submit "${{ steps.meta.outputs.slug }}" "${{ steps.meta.outputs.candidate_dir }}" "${{ steps.meta.outputs.allocations }}" "${{ steps.meta.outputs.constraints }}" "${{ steps.meta.outputs.description }}"
