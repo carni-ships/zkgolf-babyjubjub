@@ -1,0 +1,25 @@
+name: Poll zkGolf BabyJubJub Status
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+jobs:
+  poll:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      ZKGOLF_API_KEY: ${{ secrets.ZKGOLF_API_KEY }}
+
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Check latest submissions & account-wide flight slots
+        run: |
+          python3 zkgolf_ops.py latest 10
+
+      - name: Check BabyJubJub leaderboards
+        run: |
+          python3 zkgolf_ops.py lb 3
