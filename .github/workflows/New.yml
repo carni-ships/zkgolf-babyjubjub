@@ -131,20 +131,20 @@ jobs:
         uses: actions/cache@v4
         with:
           path: |
-            /tmp/zk-golf-challenges/challenges/lean/.lake/packages
-            /tmp/zk-golf-challenges/challenges/lean/.lake/build
-          key: zkgolf-lean-${{ runner.os }}-v4.33.1-${{ hashFiles('/tmp/zk-golf-challenges/challenges/lean/lake-manifest.json') }}
+            /tmp/zk-golf-challenges/.lake/packages
+            /tmp/zk-golf-challenges/.lake/build
+          key: zkgolf-lean-${{ runner.os }}-v4.33.1-${{ hashFiles('/tmp/zk-golf-challenges/lake-manifest.json') }}
           restore-keys: |
             zkgolf-lean-${{ runner.os }}-v4.33.1-
 
       - name: Fetch Mathlib cache
-        working-directory: /tmp/zk-golf-challenges/challenges/lean
+        working-directory: /tmp/zk-golf-challenges/
         run: lake exe cache get || true
 
       - name: Fetch public base tarball from zk.golf and overlay patches
         run: |
           PKG_DIR="$(echo "${{ matrix.root_module }}" | cut -d. -f2)"
-          DEST="/tmp/zk-golf-challenges/challenges/lean/Solution/${PKG_DIR}"
+          DEST="/tmp/zk-golf-challenges/Solution/${PKG_DIR}"
           WORK="/tmp/assembled_${{ matrix.name }}"
           rm -rf "$WORK" "$DEST" && mkdir -p "$WORK" "$DEST"
           curl -sSL --fail --max-time 120 \
@@ -181,7 +181,7 @@ jobs:
           EOF
 
       - name: Build ${{ matrix.root_module }} in Lean v4.33.1
-        working-directory: /tmp/zk-golf-challenges/challenges/lean
+        working-directory: /tmp/zk-golf-challenges/
         run: |
           lake env lean -v
           lake build "${{ matrix.root_module }}"
