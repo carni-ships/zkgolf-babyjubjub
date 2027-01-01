@@ -1538,13 +1538,13 @@ private theorem crt4Slope_hsl0_of_eq {a : Host} {r : ℕ × ℕ} {v : Vector Hos
   change a = ((r.1 % 2 ^ 254 : ℕ) : Host) at h1
   rw [h1, Nat.mod_eq_of_lt hlam]
 
-private theorem crt4SlopeValue_eq_vec (sign : Bool) (xP xQ y0 yQ S0 S1 SP : Wire) (env : ProverEnvironment Host) :
-    crt4SlopeValue sign xP xQ y0 yQ S0 S1 SP env =
+private theorem crt4SlopeValue_eq_vec (sign : Bool) (xPrev : Fin 8 → Wire) (xQ y0P yQP S0 S1 SP : Wire) (env : ProverEnvironment Host) :
+    crt4SlopeValue sign xPrev xQ y0P yQP S0 S1 SP env =
       let r := crt4SlopeRaw sign
-        (WitgenNat.lval (recoverWideXRawList (fun i => ((xP.get i).eval env.toEnvironment).val % 2 ^ 32)))
+        (WitgenNat.lval (recoverWideXRawList (fun i => ((xPrev i + constWire (2 ^ 72)).eval env.toEnvironment).val % 2 ^ 96)))
         ((xQ.eval env.toEnvironment).val % 2 ^ 256)
-        ((y0.eval env.toEnvironment).val % 2 ^ 256)
-        (((yQ + constWire q).eval env.toEnvironment).val % 2 ^ 256)
+        ((y0P.eval env.toEnvironment).val % 2 ^ 256)
+        (((yQP + constWire q).eval env.toEnvironment).val % 2 ^ 256)
         (((S0 + constWire (2 ^ 246)).eval env.toEnvironment).val % 2 ^ 256)
         (((S1 + constWire (2 ^ 246)).eval env.toEnvironment).val % 2 ^ 256)
         ((SP.eval env.toEnvironment).val % 2 ^ 256)
