@@ -1659,7 +1659,7 @@ theorem montStepB_complete (env : ProverEnvironment Host) (cBits : ℕ) (hc : 2 
       (congrArg (fun b => crt4SlopeRaw sign vxP b (((pack2 acc.y0).eval env.toEnvironment).val % 2 ^ 256) vyQU vs0u vs1u vsp) hxQ_256).trans
        (congrArg (fun c => crt4SlopeRaw sign vxP vxQ c vyQU vs0u vs1u vsp) hy0_256)
     exact congrArg (fun (r : ℕ × ℕ) => #v[((r.1 % 2 ^ 254 : ℕ) : Host), ((r.2 % 2 ^ 132 : ℕ) : Host), (((r.2 / 2 ^ 132) % 2 ^ 128 : ℕ) : Host)]) hraw2
-  have hsl0 : slW[0].eval env.toEnvironment = (rSl.1 : Host) :=
+  have hsl0 :=
     crt4Slope_hsl0_of_eq hslW_val hval_vec hlam_lt
   have hsl0_val : (slW[0].eval env.toEnvironment).val = rSl.1 := by
     rw [hsl0]; exact ZMod.val_natCast_of_lt (lt_trans hlam_lt (by decide))

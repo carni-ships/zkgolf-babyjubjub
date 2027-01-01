@@ -306,6 +306,9 @@ private theorem bounded_residual (Q L X D Y : ℤ)
     mul_nonneg (sub_nonneg.mpr (le_of_lt hL.2)) (sub_nonneg.mpr (le_of_lt hD.2))]
 
 attribute [local irreducible] GF2BatchTileTree.HighWindow.highX3Same
+  Solution.BabyJubJubScalarMulGF2.DoubleYHint.rawDigits
+  Solution.BabyJubJubScalarMulGF2.DoubleYHint.rawPair
+  Solution.BabyJubJubScalarMulGF2.DeferredDoubleY.circuit
 
 theorem doubleRetained_complete (env : ProverEnvironment K) (P : Point) (m : MontRnsWire)
     (hP : OnCurve P) (hm : WeierRnsWireValid env.toEnvironment P m)

@@ -485,7 +485,7 @@ theorem eval_montY3OutHintIR_congr (lam x1 x3 : Word 254) (h : DoubleYHint.Hint)
     wordVal_congr h.x2 hhx2, wordVal_congr h.y hhy]
 
 def finalNoOldKHintValue (lam x1 x3 : Word 254) (h : DoubleYHint.Hint) (env : ProverEnvironment K) : Vector K 256 :=
-  let (hp, yp) := DoubleYHint.rawPair h env
+  let (yp, hp) := DoubleYHint.rawPair h env
   let lx1 := WitgenNat.mul (ofNat (wordVal env.toEnvironment lam) 8) (ofNat (wordVal env.toEnvironment x1) 8)
   let lhs := addc lx1 (ofNat y3Bias 16) 0
   let lx3 := WitgenNat.mul (ofNat (wordVal env.toEnvironment lam) 8) (ofNat (wordVal env.toEnvironment x3) 8)
@@ -548,7 +548,7 @@ theorem eval_finalNoOldKHintIR (lam x1 x3 : Word 254) (h : DoubleYHint.Hint)
   rw [eval_finalNoOldKHintIR_raw]
   have htake2 := rawDigits_take8_eq_ofNat_yp h env hhq
   have htake1 := rawDigits_take8_eq_ofNat_helper h env hhq
-  simp only [finalNoOldKHintValueRaw, finalNoOldKHintValue, montY3SubRaw, htake1, htake2]
+  simp only [finalNoOldKHintValueRaw, finalNoOldKHintValue, htake1, htake2]
 
 set_option maxRecDepth 16384 in
 theorem eval_finalNoOldKHintIR_congr (lam x1 x3 : Word 254) (h : DoubleYHint.Hint)
