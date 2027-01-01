@@ -29,7 +29,7 @@ import Solution.BabyJubJubScalarMulGF2.ZeroMask
 namespace Solution.BabyJubJubScalarMulGF2.TangentReplacementComplete
 
 set_option maxRecDepth 16384
-set_option maxHeartbeats 12000000
+set_option maxHeartbeats 24000000
 set_option exponentiation.threshold 1024
 
 open Challenge.F2Bits Challenge.CostR1CS Challenge.WitgenIR Witgen

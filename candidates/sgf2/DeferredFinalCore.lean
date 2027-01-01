@@ -550,6 +550,117 @@ theorem eval_finalNoOldKHintIR (lam x1 x3 : Word 254) (h : DoubleYHint.Hint)
   have htake1 := rawDigits_take8_eq_ofNat_helper h env hhq
   simp only [finalNoOldKHintValueRaw, finalNoOldKHintValue, htake1, htake2]
 
+
+theorem finalNoOldKHint_exact (lam x1 x3 : Word 254) (h : DoubleYHint.Hint) (env : ProverEnvironment K)
+    (hlam : wordVal env.toEnvironment lam < q)
+    (hx1 : wordVal env.toEnvironment x1 < q)
+    (hx3 : wordVal env.toEnvironment x3 < q)
+    (hhq : h.LtQ env.toEnvironment) :
+    toNat ((finalNoOldKHintIR lam x1 x3 h).eval env) =
+      (montY3SubRaw (wordVal env.toEnvironment lam) (wordVal env.toEnvironment x1)
+        (wordVal env.toEnvironment x3) (DoubleYHint.rawPair h env).1).2 + 2 * 2 ^ 254 -
+        (DoubleYHint.rawPair h env).2 := by
+  have hrawSpec := montY3SubRaw_spec hhq.1 hhq.2.1 hhq.2.2.1 hhq.2.2.2
+  have hpb : (DoubleYHint.rawPair h env).1 < q ∧ (DoubleYHint.rawPair h env).2 < 2 ^ 255 := by
+    unfold DoubleYHint.rawPair
+    rcases hm : montY3SubRaw (wordVal env.toEnvironment h.lam) (wordVal env.toEnvironment h.x)
+      (wordVal env.toEnvironment h.x2) (wordVal env.toEnvironment h.y) with ⟨a, b⟩
+    rw [hm] at hrawSpec
+    exact ⟨hrawSpec.1, hrawSpec.2.1⟩
+  have hy1 : (DoubleYHint.rawPair h env).1 < q := hpb.1
+  have hhp : (DoubleYHint.rawPair h env).2 < 2 ^ 255 := hpb.2
+  rw [eval_finalNoOldKHintIR lam x1 x3 h env hhq, finalNoOldKHintValue, CombinedWitness.bits256Value_nat env.toEnvironment]
+  set E := env.toEnvironment
+  set yp := (DoubleYHint.rawPair h env).1
+  set hp := (DoubleYHint.rawPair h env).2
+  set lx1 := WitgenNat.mul (ofNat (wordVal E lam) 8) (ofNat (wordVal E x1) 8)
+  set lhs := addc lx1 (ofNat y3Bias 16) 0
+  set lx3 := WitgenNat.mul (ofNat (wordVal E lam) 8) (ofNat (wordVal E x3) 8)
+  set rhs := addc lx3 (ofNat yp 8) 0
+  set diff := subb lhs rhs 0
+  set qk := (divmod (ofNat q 8) diff 16 9 512).1
+  have hspec := montY3SubRaw_spec hlam hx1 hx3 hy1
+  have hlam8 := ofNat_spec (lt_trans hlam q_lt_base8)
+  have hx18 := ofNat_spec (lt_trans hx1 q_lt_base8)
+  have hx38 := ofNat_spec (lt_trans hx3 q_lt_base8)
+  have hy18 := ofNat_spec (lt_trans hy1 q_lt_base8)
+  have hbias16 := ofNat_spec y3Bias_lt_base16
+  have hq8 := ofNat_spec q_lt_base8
+  have hlhsB : Bounded lhs := bounded_addc _ _ 0 (bounded_mul _ _ hlam8.1 hx18.1) hbias16.1 bpos_local
+  have hrhsB : Bounded rhs := bounded_addc _ _ 0 (bounded_mul _ _ hlam8.1 hx38.1) hy18.1 bpos_local
+  have hlhsVal : lval lhs = wordVal E lam * wordVal E x1 + y3Bias := by
+    rw [lval_addc, lval_mul, hlam8.2.2, hx18.2.2, hbias16.2.2, add_zero]
+  have hrhsVal : lval rhs = wordVal E lam * wordVal E x3 + yp := by
+    rw [lval_addc, lval_mul, hlam8.2.2, hx38.2.2, hy18.2.2, add_zero]
+  have hge : lval rhs ≤ lval lhs := by
+    rw [hrhsVal, hlhsVal]
+    have hq254 : q < 2 ^ 254 := q_lt_2_254
+    have h1 : wordVal E lam * wordVal E x3 + yp < q * q := by nlinarith
+    have h2 : q * q < y3Bias := by unfold y3Bias; nlinarith [q_pos]
+    omega
+  have hlen : rhs.length ≤ lhs.length := by
+    have hne : ofNat (wordVal E lam) 8 ≠ [] := by
+      intro hne'; have := length_ofNat (wordVal E lam) 8; rw [hne'] at this; simp at this
+    rw [length_addc_local, length_addc_local, length_mul_eq_local _ _ hne, length_mul_eq_local _ _ hne,
+      hlam8.2.1, hx18.2.1, hx38.2.1, hy18.2.1, hbias16.2.1]
+    omega
+  have hdiff := subb_exact hlhsB hrhsB hge hlen
+  have hdiffLt : lval diff < 2 ^ 512 := by
+    rw [hdiff.2, hlhsVal, hrhsVal]
+    have h1 : wordVal E lam * wordVal E x1 < 2 ^ 508 := by
+      calc wordVal E lam * wordVal E x1 < 2 ^ 254 * 2 ^ 254 :=
+            Nat.mul_lt_mul'' (lt_trans hlam q_lt_2_254) (lt_trans hx1 q_lt_2_254)
+        _ = 2 ^ 508 := by rw [← pow_add]
+    have h3 : y3Bias < 2 ^ 508 := by
+      unfold y3Bias
+      calc q * 2 ^ 254 < 2 ^ 254 * 2 ^ 254 := Nat.mul_lt_mul_of_pos_right q_lt_2_254 (by positivity)
+        _ = 2 ^ 508 := by rw [← pow_add]
+    have h512 : 2 ^ 508 + 2 ^ 508 < 2 ^ 512 := by
+      have : 2 ^ 512 = 16 * 2 ^ 508 := by rw [show (512 : ℕ) = 4 + 508 by rfl, pow_add]; norm_num
+      have : 0 < 2 ^ 508 := by positivity
+      omega
+    omega
+  have hbase16 : 2 ^ 512 ≤ base ^ 16 := by
+    rw [show base = 2 ^ 32 by simp [base, W], ← pow_mul]
+  have hdm := divmod_spec (ofNat q 8) diff 512 16 9 hq8.1 hdiff.1
+    (by rw [hq8.2.2]; exact q_pos) (by rw [hq8.2.1]; norm_num) hdiffLt hbase16
+  have hqkB : Bounded qk := hdm.1
+  have hqkLen : qk.length = 16 := hdm.2.2.1
+  have hbias9 : Bounded (ofNat (6 * 2 ^ 254) 9) := bounded_ofNat _ _
+  have hbias9Val : lval (ofNat (6 * 2 ^ 254) 9) = 6 * 2 ^ 254 :=
+    lval_ofNat_of_lt (by norm_num [base, W])
+  have hS := bounded_addc _ _ 0 hqkB hbias9 bpos_local
+  have hSVal : lval (addc qk (ofNat (6 * 2 ^ 254) 9) 0) = lval qk + 6 * 2 ^ 254 := by
+    rw [lval_addc, hbias9Val, Nat.add_zero]
+  have hh8 : hp < base ^ 8 := by
+    have h2 : 2 ^ 255 < base ^ 8 := by norm_num [base, W]
+    omega
+  have hH := bounded_ofNat hp 8
+  have hHVal : lval (ofNat hp 8) = hp := lval_ofNat_of_lt hh8
+  have hlenSH : (ofNat hp 8).length ≤ (addc qk (ofNat (6 * 2 ^ 254) 9) 0).length := by
+    simp [length_addc_local, length_ofNat, hqkLen]
+  have hgeSH : lval (ofNat hp 8) ≤ lval (addc qk (ofNat (6 * 2 ^ 254) 9) 0) := by
+    rw [hHVal, hSVal]
+    have : 2 ^ 255 = 2 * 2 ^ 254 := by norm_num
+    omega
+  have hrawVal : lval (subb (addc qk (ofNat (6 * 2 ^ 254) 9) 0) (ofNat hp 8) 0) =
+      lval qk + 6 * 2 ^ 254 - hp := by
+    rw [lval_subb_of_le hS hH hlenSH hgeSH, hSVal, hHVal]
+  rw [hrawVal]
+  have hfinish_mod : ∀ (m2 hv : ℕ), m2 < 2 ^ 255 → hv < 2 ^ 255 →
+      (m2 + 6 * 2 ^ 254 - hv) % 2 ^ 256 = m2 + 2 * 2 ^ 254 - hv := by
+    intro m2 hv ho hh'
+    have p255 : 2 ^ 255 = 2 * 2 ^ 254 := by norm_num
+    have p256 : 2 ^ 256 = 4 * 2 ^ 254 := by norm_num
+    have hlt : m2 + 2 * 2 ^ 254 - hv < 2 ^ 256 := by rw [p256]; omega
+    have heq : m2 + 6 * 2 ^ 254 - hv = (m2 + 2 * 2 ^ 254 - hv) + 2 ^ 256 := by rw [p256]; omega
+    rw [heq, Nat.add_mod_right, Nat.mod_eq_of_lt hlt]
+  have hqk_eq : lval qk = (montY3SubRaw (wordVal E lam) (wordVal E x1) (wordVal E x3) yp).2 := by
+    simp only [qk, diff, lhs, rhs, lx1, lx3, montY3SubRaw]
+  rw [hqk_eq]
+  generalize montY3SubRaw (wordVal E lam) (wordVal E x1) (wordVal E x3) yp = p at hspec ⊢
+  exact hfinish_mod p.2 hp hspec.2.1 hhp
+
 set_option maxRecDepth 16384 in
 theorem eval_finalNoOldKHintIR_congr (lam x1 x3 : Word 254) (h : DoubleYHint.Hint)
     {env env' : ProverEnvironment K}

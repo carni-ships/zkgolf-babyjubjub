@@ -128,10 +128,16 @@ theorem circuit_complete (env : ProverEnvironment K) (lam x xd : Word 254) (h : 
   refine completeJudge.bind (allocWord_complete env 256 _) fun kw hkw => ?_
   have hval : wordVal E kw = vk + 2 * 2^254 - (DoubleYHint.rawPair h env).2 := by
     unfold wordVal; rw [hkw]
-    have hx' := finalNoOldK_exact lam x xd yp helper env hlam hx hxd hyp
+    have hx' := finalNoOldKHint_exact lam x xd h env hlam hx hxd hh
     rw [hraw'] at hx'; exact hx'
   have hsub : (DoubleYHint.rawPair h env).2 ≤ vk + 2 * 2^254 := by
-    have hh := wordVal_lt E helper
+    have hrawSpec := montY3SubRaw_spec hh.1 hh.2.1 hh.2.2.1 hh.2.2.2
+    have hh' : (DoubleYHint.rawPair h env).2 < 2 ^ 255 := by
+      unfold DoubleYHint.rawPair
+      rcases hm : montY3SubRaw (wordVal env.toEnvironment h.lam) (wordVal env.toEnvironment h.x)
+        (wordVal env.toEnvironment h.x2) (wordVal env.toEnvironment h.y) with ⟨a, b⟩
+      rw [hm] at hrawSpec
+      exact hrawSpec.2.1
     have h : 2^255 = 2*2^254 := by norm_num
     rw [h] at hh
     omega
