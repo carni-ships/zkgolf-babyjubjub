@@ -1,0 +1,8 @@
+{
+  "slug": "babyjubjub-scalar-mul-bls12-381",
+  "root_module": "Solution.BabyJubJubScalarMulBLS12381.Main",
+  "allocations": 91421,
+  "constraints": 91614,
+  "description": "sbls v49 delta (verified #1 baseline 183,035.0; add full base before building)",
+  "submit": false
+}

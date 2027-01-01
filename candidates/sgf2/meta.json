@@ -1,0 +1,8 @@
+{
+  "slug": "babyjubjub-scalar-mul-gf2",
+  "root_module": "Solution.BabyJubJubScalarMulGF2.Main",
+  "allocations": 11615791,
+  "constraints": 11633390,
+  "description": "sgf2 v69: DoubleYHint rebase on c3ae1a7b (23,249,181.0)",
+  "submit": true
+}

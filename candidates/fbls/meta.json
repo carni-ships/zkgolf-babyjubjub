@@ -1,0 +1,8 @@
+{
+  "slug": "babyjubjub-fixed-base-scalar-mul-bls12-381",
+  "root_module": "Solution.BabyJubJubScalarMulFixedBaseBLS12381.Main",
+  "allocations": 13104,
+  "constraints": 13141,
+  "description": "fbls v15: drop x3W & WideAcc.raw (26,245.0)",
+  "submit": true
+}

@@ -1,0 +1,8 @@
+{
+  "slug": "babyjubjub-fixed-base-scalar-mul-gf2",
+  "root_module": "Solution.BabyJubJubScalarMulFixedBaseGF2.Main",
+  "allocations": 969459,
+  "constraints": 970403,
+  "description": "fgf2 v9 (verified #1 baseline 1,939,862.0)",
+  "submit": false
+}

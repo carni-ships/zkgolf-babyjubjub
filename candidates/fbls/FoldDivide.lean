@@ -1,0 +1,166 @@
+import Solution.BabyJubJubScalarMulFixedBaseBLS12381.FoldSlope
+
+/-! Fold the final equations z*d + a = c*(x-u) modulo q.
+The constant product c*(x-u) is affine in the limbs. -/
+namespace Solution.BabyJubJubScalarMulFixedBaseBLS12381.Folding
+open Specs.BLS12381Fr
+open Specs.BabyJubJub (Fq)
+open Challenge.CostR1CS Challenge.WitgenIR
+open Solution.BabyJubJubScalarMulFixedBaseBLS12381.Baseline
+open Solution.BabyJubJubScalarMulFixedBaseBLS12381.BigIntShape
+open Solution.BabyJubJubScalarMulFixedBaseBLS12381.CrtCore
+open Solution.BabyJubJubScalarMulFixedBaseBLS12381.Crt4Core
+open Solution.BabyJubJubScalarMulFixedBaseBLS12381.Crt16X3
+
+set_option exponentiation.threshold 1024
+
+def lit4 (v : ℕ) : Limb4 := (constWire v,constWire 0,constWire 0,constWire 0)
+
+theorem lit4_affine (v : ℕ) : Limb4Affine (lit4 v) :=
+  ⟨Affine.const _, Affine.const _, Affine.const _, Affine.const _⟩
+
+theorem lit4_reads (n v : ℕ) : Limb4Reads n (lit4 v) :=
+  ⟨Access.constReads _ _,Access.constReads _ _,Access.constReads _ _,Access.constReads _ _⟩
+
+theorem lit4_at (env : Environment Host) (v : ℕ) (hv : v < 2 ^ 66) : Limb4At env (lit4 v) v := by
+  have hv' := hv.trans (by decide : 2 ^ 66 < scalarPrime)
+  simp only [Limb4At, lit4, constWire, circuit_norm, Nat.cast_zero, ZMod.val_zero,
+    ZMod.val_natCast_of_lt hv', hv]
+  norm_num
+
+private def residue (c : ℕ) (i : Fin 4) : ℕ := (c * 2 ^ (66 * i.val)) % q
+private def residueL (c : ℕ) (i : Fin 4) : ℕ := residue c i % 2 ^ 127
+private def residueH (c : ℕ) (i : Fin 4) : ℕ := residue c i / 2 ^ 127
+
+private theorem residue_eq (c : ℕ) (i : Fin 4) :
+    (residueL c i : Fq) + 2 ^ 127 * (residueH c i : Fq) = (c : Fq) * 2 ^ (66 * i.val) := by
+  have h : residueL c i + 2 ^ 127 * residueH c i = residue c i := Nat.mod_add_div _ _
+  have hz := congrArg (fun z : ℕ => (z : Fq)) h
+  simp only [Nat.cast_add, Nat.cast_mul, Nat.cast_pow, Nat.cast_ofNat] at hz
+  rw [hz, residue, ZMod.natCast_mod]
+  push_cast
+  rfl
+
+def constantProduct (c : ℕ) (a : Fin 4 → Wire) : H2 :=
+  (dot 4 a (residueL c), dot 4 a (residueH c))
+
+theorem constantProduct_affine (c : ℕ) {a : Fin 4 → Wire} (ha : ∀ i, Affine (a i)) :
+    H2Affine (constantProduct c a) :=
+  ⟨dot_affine _ _ _ ha, dot_affine _ _ _ ha⟩
+
+theorem constantProduct_reads {n : ℕ} (c : ℕ) {a : Fin 4 → Wire} (ha : ∀ i, Access.Reads n (a i)) :
+    H2Reads n (constantProduct c a) :=
+  ⟨dot_reads _ ha, dot_reads _ ha⟩
+
+private theorem linear_bound (t : Fin 4 → ℕ) (ht : ∀ i, t i < 2 ^ 127)
+    {v : Fin 4 → ℤ} (hv : ∀ i, |v i| < 2 ^ 66) :
+    |∑ i, (t i : ℤ) * v i| < 2 ^ (127 + 69) := by
+  calc
+    _ ≤ ∑ i, |(t i : ℤ) * v i| := Finset.abs_sum_le_sum_abs _ _
+    _ ≤ ∑ _i : Fin 4, (2 : ℤ) ^ 127 * 2 ^ 66 := by
+      apply Finset.sum_le_sum
+      intro i _
+      rw [abs_mul, abs_of_nonneg (Int.natCast_nonneg _)]
+      exact mul_le_mul (by exact_mod_cast (ht i).le) (hv i).le (abs_nonneg _) (by positivity)
+    _ < _ := by norm_num
+
+theorem constantProduct_at {env : Environment Host} (c : ℕ) {a : Fin 4 → Wire} {x : Fq}
+    (ha : Parts env a 66 x) : FoldSpec env (constantProduct c a) 69 (c * x) := by
+  obtain ⟨v,hev,hv,rfl⟩ := ha
+  have hL : ∀ i, residueL c i < 2 ^ 127 := fun _ => Nat.mod_lt _ (by decide)
+  have hH : ∀ i, residueH c i < 2 ^ 127 := by
+    intro i
+    rw [residueH,Nat.div_lt_iff_lt_mul (by decide)]
+    exact lt_trans (Nat.mod_lt _ (by decide : q > 0)) (by decide)
+  refine ⟨_, _, dot_eval env _ _ _ _ hev, dot_eval env _ _ _ _ hev,
+    linear_bound _ hL hv, linear_bound _ hH hv, ?_⟩
+  push_cast
+  rw [Finset.mul_sum, ← Finset.sum_add_distrib, Finset.mul_sum]
+  apply Finset.sum_congr rfl
+  intro i _
+  linear_combination (v i : Fq) * residue_eq c i
+
+private def divResidual (r s t : H2) : H2 :=
+  (r.1 + s.1 - t.1, r.2 + s.2 - t.2)
+
+private theorem divResidual_affine {r s t : H2} (hr : H2Affine r) (hs : H2Affine s) (ht : H2Affine t) :
+    H2Affine (divResidual r s t) :=
+  ⟨(hr.1.add hs.1).sub ht.1,(hr.2.add hs.2).sub ht.2⟩
+
+private theorem divResidual_reads {n : ℕ} {r s t : H2}
+    (hr : H2Reads n r) (hs : H2Reads n s) (ht : H2Reads n t) :
+    H2Reads n (divResidual r s t) :=
+  ⟨Access.minus (Access.plus hr.1 hs.1) ht.1,Access.minus (Access.plus hr.2 hs.2) ht.2⟩
+
+private theorem divResidual_at {env : Environment Host} {r s t : H2} {x y z : Fq}
+    (hr : FoldSpec env r 75 x) (hs : FoldSpec env s 5 y) (ht : FoldSpec env t 69 z) :
+    FoldSpec env (divResidual r s t) 76 (x+y-z) := by
+  obtain ⟨rl,rh,hrl,hrh,hbrl,hbrh,rfl⟩ := hr
+  obtain ⟨sl,sh,hsl,hsh,hbsl,hbsh,rfl⟩ := hs
+  obtain ⟨tl,th,htl,hth,hbtl,hbth,rfl⟩ := ht
+  refine ⟨rl + sl - tl, rh + sh - th, ?_, ?_, ?_, ?_, ?_⟩
+  · simp only [divResidual, circuit_norm, hrl, hsl, htl]; push_cast; rfl
+  · simp only [divResidual, circuit_norm, hrh, hsh, hth]; push_cast; rfl
+  · rw [abs_lt] at hbrl hbsl hbtl ⊢; omega
+  · rw [abs_lt] at hbrh hbsh hbth ⊢; omega
+  · push_cast; ring
+
+def divCheck (c : ℕ) (lam : Lam) (d x u a : Limb4) : Circuit Host Unit := do
+  let r ← delta lam d (lit4 0)
+  check 76 (by decide) (divResidual r (split4 a) (constantProduct c (difference x u)))
+
+instance divCheckCost (c : ℕ) (lam : Lam) (d x u a : Limb4) :
+    Cost.HasCost (divCheck c lam d x u a) ⟨162,164⟩ := by
+  unfold divCheck; infer_instance
+
+instance divCheckMeta (c : ℕ) (lam : Lam) (d x u a : Limb4) :
+    Metadata.Facts (divCheck c lam d x u a) := by
+  unfold divCheck; infer_instance
+
+theorem divCheck_checked {aff : Prop} (c : ℕ) {lam : Lam} {d x u a : Limb4}
+    (hl : aff → LamAffine lam) (hd : aff → Limb4Affine d) (hx : aff → Limb4Affine x)
+    (hu : aff → Limb4Affine u) (ha : aff → Limb4Affine a) :
+    Shape.Checked aff (divCheck c lam d x u a) (fun _ => True) := by
+  unfold divCheck
+  apply Shape.Checked.bind (delta_checked _ _ _ hl hd (fun _ => lit4_affine 0))
+  intro r hr
+  exact check_checked _ _ _ (fun h => divResidual_affine (hr h) (split4_affine (ha h))
+    (constantProduct_affine _ (difference_affine (hx h) (hu h))))
+
+theorem divCheck_safe {n : ℕ} (c : ℕ) {lam : Lam} {d x u a : Limb4}
+    (hl : LamReads n lam) (hd : Limb4Reads n d) (hx : Limb4Reads n x)
+    (hu : Limb4Reads n u) (ha : Limb4Reads n a) :
+    Access.Safe n (divCheck c lam d x u a) (fun _ _ => True) := by
+  unfold divCheck
+  apply Access.Safe.bind (delta_safe hl hd (lit4_reads _ _))
+  intro j hj r hr
+  exact check_safe _ _ (divResidual_reads hr (split4_reads (Limb4Reads_later ha hj))
+    (constantProduct_reads _ (difference_reads (Limb4Reads_later hx hj) (Limb4Reads_later hu hj))))
+
+theorem divCheck_sound (env : Environment Host) (c : ℕ) {lam : Lam} {d x u a : Limb4}
+    {l vd vx vu va : ℕ} (hl : LamAt env lam l) (hd : Limb4At env d vd) (hx : Limb4At env x vx)
+    (hu : Limb4At env u vu) (ha : Limb4At env a va) :
+    soundJudge env (divCheck c lam d x u a)
+      (fun _ => (vd : Fq) * l + va = (c : Fq) * (vx - (vu : Fq))) := by
+  unfold divCheck
+  apply soundJudge.bind (delta_sound env hl hd (lit4_at env 0 (by decide)))
+  intro r hr
+  simp only [Nat.cast_zero,sub_zero] at hr
+  apply soundJudge.weaken (check_sound env _ _ _ _ (divResidual_at hr (split4_at ha)
+    (constantProduct_at c (difference_at hx hu))))
+  exact fun _ h => sub_eq_zero.mp h
+
+theorem divCheck_complete (env : ProverEnvironment Host) (c : ℕ) {lam : Lam} {d x u a : Limb4}
+    {l vd vx vu va : ℕ} (hl : LamAt env.toEnvironment lam l) (hd : Limb4At env.toEnvironment d vd)
+    (hx : Limb4At env.toEnvironment x vx) (hu : Limb4At env.toEnvironment u vu)
+    (ha : Limb4At env.toEnvironment a va)
+    (hz : (vd : Fq) * l + va = (c : Fq) * (vx - (vu : Fq))) :
+    completeJudge env (divCheck c lam d x u a) (fun _ => True) := by
+  unfold divCheck
+  apply completeJudge.bind (delta_complete env hl hd (lit4_at env.toEnvironment 0 (by decide)))
+  intro r hr
+  simp only [Nat.cast_zero,sub_zero] at hr
+  exact check_complete env _ _ _ _ (divResidual_at hr (split4_at ha)
+    (constantProduct_at c (difference_at hx hu))) (sub_eq_zero.mpr hz)
+
+end Solution.BabyJubJubScalarMulFixedBaseBLS12381.Folding
