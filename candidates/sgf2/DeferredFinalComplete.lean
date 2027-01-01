@@ -139,7 +139,7 @@ theorem circuit_complete (env : ProverEnvironment K) (lam x xd : Word 254) (h : 
       rw [hm] at hrawSpec
       exact hrawSpec.2.1
     have h : 2^255 = 2*2^254 := by norm_num
-    rw [h] at hh
+    rw [h] at hh'
     omega
   have hvalZ : (wordVal E kw : ℤ) = (vk : ℤ) + 2*2^254 - (DoubleYHint.rawPair h env).2 := by
     rw [hval, Nat.cast_sub hsub]; push_cast; rfl
