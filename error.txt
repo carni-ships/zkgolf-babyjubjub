@@ -1,0 +1,8 @@
+error: Solution/BabyJubJubScalarMulFixedBaseGF2/C2uRLow29.lean:139:0: (deterministic) timeout at `whnf`, maximum number of heartbeats (800000) has been reached
+  The `ring` tactic failed to close the goal. Use `ring_nf` to obtain a normal form.
+  The `ring` tactic failed to close the goal. Use `ring_nf` to obtain a normal form.
+error: Solution/BabyJubJubScalarMulFixedBaseGF2/C2uRLow29.lean:201:73: unsolved goals
+error: Solution/BabyJubJubScalarMulFixedBaseGF2/C2uRLow29.lean:205:4: Type mismatch: After simplification, term
+error: Solution/BabyJubJubScalarMulFixedBaseGF2/C2uRLow29.lean:180:0: (deterministic) timeout at `whnf`, maximum number of heartbeats (800000) has been reached
+error: Lean exited with code 1
+error: build failed
