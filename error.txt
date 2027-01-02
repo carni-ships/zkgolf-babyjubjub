@@ -1,0 +1,40 @@
+Hint: Omit it from the simp argument list.
+  [apply] simp only [circuit_norm, state0, state1, state6, state2, state3, state4, state5, state7, state8, state9,
+    state11, state10, state12, state13, state14, state15, state16, state17, state18, state19, Nat.add_assoc,
+    Nat.add_zero] at assume20
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: Solution/Secp256k1ScalarMulFixedBase/CoupledChain.lean:548:157: This simp argument is unused:
+  state17
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [main, circuit_norm, state0, state1, state6, state2, state3, state4, state5, state7, state8, state9,
+    state11, state10, state12, state13, state14, state15, state16, state18, state19, state20, Nat.add_assoc,
+    Nat.reduceAdd, Nat.add_zero]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+✔ [2693/2696] Built Solution.Secp256k1ScalarMulFixedBase.CoupledChainRows (3.2s)
+⚠ [2694/2696] Built Solution.Secp256k1ScalarMulFixedBase.CoupledChainWitnesses (3.8s)
+warning: Solution/Secp256k1ScalarMulFixedBase/CoupledChainWitnesses.lean:149:124: This simp argument is unused:
+  pairSubLength
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [main, Circuit.bind_structuralComputableWitnesses_iff,
+    FormalCircuit.subcircuit_structuralComputableWitnesses_iff, tripleSubLength, hostSubLength2, hostSubLength4,
+    hostSubLength7, hostSubLength9, hostSubLength10, hostSubLength13, hostSubLength15, selfSubLength18,
+    Radix16QuartetChain.sub_length19, Radix16QuartetChain.sub_length20, Nat.add_assoc, Nat.reduceAdd]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: Solution/Secp256k1ScalarMulFixedBase/CoupledChainWitnesses.lean:149:311: This simp argument is unused:
+  Radix16QuartetChain.sub_length20
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [main, Circuit.bind_structuralComputableWitnesses_iff,
+    FormalCircuit.subcircuit_structuralComputableWitnesses_iff, pairSubLength, tripleSubLength, hostSubLength2,
+    hostSubLength4, hostSubLength7, hostSubLength9, hostSubLength10, hostSubLength13, hostSubLength15, selfSubLength18,
+    Radix16QuartetChain.sub_length19, Nat.add_assoc, Nat.reduceAdd]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+✔ [2695/2696] Built Solution.Secp256k1ScalarMulFixedBase.FinalShift (6.1s)
+✔ [2696/2696] Built Solution.Secp256k1ScalarMulFixedBase.Main (21s)
+Build completed successfully (2696 jobs).
