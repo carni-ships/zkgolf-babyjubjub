@@ -1592,6 +1592,7 @@ private theorem crt4Slope_eval_eq (env : ProverEnvironment Host)
   rw [Nat.mod_eq_of_lt hlam_lt]
   exact ZMod.val_natCast_of_lt (lt_trans hlam_lt (by decide))
 
+attribute [local irreducible] crt4SlopeRaw in
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 12000000 in
 theorem montStepB_complete (env : ProverEnvironment Host) (cBits : ℕ) (hc : 2 ^ cBits < scalarPrime) (hc_lo : 1 ≤ cBits) (hc_hi : cBits ≤ 80)
