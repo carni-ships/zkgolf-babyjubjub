@@ -61,9 +61,9 @@ private lemma formal_output {I O : TypeMap} [ProvableType I] [ProvableType O]
 attribute [local irreducible] PrepNeg.circuit preparedCircuit TableFreePattern.circuit
   isR1CSRow r1csProducts operationsIsR1CS flatOperationsIsR1CS
 
-def cost : Count := ⟨11173,11255⟩
+def cost : Count := ⟨11165,11247⟩
 theorem costIs_main (i : Var GLVBuildTable.Inputs (F circomPrime)) : CostIs (main i) cost := by
-  rw [show cost=⟨830,838⟩+(⟨10343,10417⟩+Count.zero) by decide]
+  rw [show cost=⟨830,838⟩+(⟨10335,10409⟩+Count.zero) by decide]
   unfold main
   exact CostIs.bind (PrepNeg.costIs_sub _) fun _ =>
     CostIs.bind (TableFreePattern.cost_call _) fun _ => CostIs.pure _
@@ -134,7 +134,7 @@ theorem computableWitnesses : circuit.base.ComputableWitnesses := by
     rw [prep_out]
     exact pattern_input_stable input _ _ _ hi hb hpy (qNegY_stable _ _ _ hqy0 hnq hr2y)
 
-lemma localLength (i : Var GLVBuildTable.Inputs (F circomPrime)) : circuit.localLength i=11173 := rfl
+lemma localLength (i : Var GLVBuildTable.Inputs (F circomPrime)) : circuit.localLength i=11165 := rfl
 lemma output_raw (i : Var GLVBuildTable.Inputs (F circomPrime)) (n : ℕ) :
     circuit.output i n=⟨Pack.pack ((TableFreePattern.main ⟨⟨i,basesAt i n⟩, negPyAt i n, qNegYExpr i.Q.y (negQyAt i n) (basesAt i n).r2.y⟩).output (n+830)).raw,
       ⟨((TableFreePattern.main ⟨⟨i,basesAt i n⟩, negPyAt i n, qNegYExpr i.Q.y (negQyAt i n) (basesAt i n).r2.y⟩).output (n+830)).lows⟩⟩ := by
@@ -155,7 +155,7 @@ abbrev Assumptions := TableFreeTable.Assumptions
 abbrev Spec := TableFreeTable.Spec
 noncomputable def circuit := TableFreeTable.circuit
 lemma output_identity : circuit.output=TableFreeTable.circuit.output := rfl
-lemma localLength (i : Var GLVBuildTable.Inputs (F circomPrime)) : circuit.localLength i=11173 :=
+lemma localLength (i : Var GLVBuildTable.Inputs (F circomPrime)) : circuit.localLength i=11165 :=
   TableFreeTable.localLength i
 
 theorem costIs_sub (i : Var GLVBuildTable.Inputs (F circomPrime)) :

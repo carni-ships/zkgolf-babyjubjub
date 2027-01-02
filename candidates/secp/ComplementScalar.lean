@@ -30,7 +30,7 @@ lemma pv_proverAssumptions : FastPoint.circuit.ProverAssumptions = PointValid.Pr
 lemma pv_proverSpec : FastPoint.circuit.ProverSpec = PointValid.ProverSpec := rfl
 lemma pv_length (i : Var FlaggedPoint CF) : FastPoint.circuit.elaborated.localLength i=679 := rfl
 lemma scalar_length (i : Var ScalarCheck.Inputs CF) : ScalarCheck.circuit.elaborated.localLength i=163 := rfl
-lemma group_length (i : Var GroupCheck.Inputs CF) : GroupCheck.circuit.elaborated.localLength i=77286 := rfl
+lemma group_length (i : Var GroupCheck.Inputs CF) : GroupCheck.circuit.elaborated.localLength i=77278 := rfl
 attribute [local irreducible] GroupCheck.circuit ScalarCheck.circuit FastPoint.circuit ActiveWitnessIR.flag
 attribute [local circuit_norm ↓ high] ActiveWitnessIR.flag_eval
 
@@ -44,7 +44,7 @@ noncomputable def mainWith (g : FormalAssertion CF GroupCheck.Inputs) (i : Var S
   return ⟨pv.x.reverse,pv.y.reverse,Q.isInf⟩
 
 private noncomputable def elaboratedWith (g : FormalAssertion CF GroupCheck.Inputs)
-    (hg : ∀ i, g.elaborated.localLength i=77286) :
+    (hg : ∀ i, g.elaborated.localLength i=77278) :
     ElaboratedCircuit CF ScalarMul.Inputs ScalarMul.Outputs (mainWith g) := by
   refine ExplicitCircuits.toElaborated _ ?explicit ?elaborated
   · unfold mainWith ResultWitnessIR.main CoeffWitnessIR.main ActiveWitnessIR.main

@@ -123,7 +123,7 @@ lemma chain_spec : TerminalGroupedChain.circuit.Spec = TerminalGroupedChain.Spec
 lemma terminal_assumptions : TerminalGroupedCheck.circuit.Assumptions = TerminalGroupedCheck.Assumptions := rfl
 lemma terminal_spec : TerminalGroupedCheck.circuit.Spec = TerminalGroupedCheck.Spec := rfl
 lemma odd_length (i : Var GLVBuildTable.Inputs CF) :
-    RefinedOddTable.circuit.elaborated.localLength i = 11173 := RefinedOddTable.localLength i
+    RefinedOddTable.circuit.elaborated.localLength i = 11165 := RefinedOddTable.localLength i
 lemma mode_length (i : Var Modes.Inputs CF) :
     AggModes.circuit.elaborated.localLength i = 0 := rfl
 private lemma elaboratedLength {I O : TypeMap} [ProvableType I] [ProvableType O]
@@ -154,7 +154,7 @@ private noncomputable def elaboratedWith
     (odd : FormalCircuit CF GLVBuildTable.Inputs TableFreeTable.Out)
     (mode : FormalAssertion CF Modes.Inputs) (chain : FormalCircuit CF Radix16Chain.Inputs TerminalGroupedOutput.Outputs)
     (term : FormalAssertion CF TerminalGroupedCheck.Inputs)
-    (ho : ∀ i, odd.elaborated.localLength i=11173)
+    (ho : ∀ i, odd.elaborated.localLength i=11165)
     (hm : ∀ i, mode.elaborated.localLength i=0)
     (hc : ∀ i, chain.elaborated.localLength i=65974)
     (ht : ∀ i, term.elaborated.localLength i=139) :
@@ -169,7 +169,7 @@ private noncomputable def elaboratedWith
         simp only [ho,hm,hc,ht]
       · dsimp only [autoParam]; intros; rfl
   exact { e with
-    localLength := fun _ => 77286
+    localLength := fun _ => 77278
     localLength_eq := by
       intro i n
       rw [e.localLength_eq]

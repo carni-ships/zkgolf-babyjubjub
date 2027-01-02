@@ -17,7 +17,7 @@ set_option linter.unusedSimpArgs false
 attribute [local irreducible] GroupCheck.circuit ScalarCheck.circuit FastPoint.circuit
 attribute [local irreducible] CostIs IsR1CSCirc Affine main isR1CSRow r1csProducts operationsIsR1CS flatOperationsIsR1CS
 
-def cost : Count := ⟨78398,84832⟩
+def cost : Count := ⟨78390,84824⟩
 
 private theorem costWith (g : FormalAssertion CF GroupCheck.Inputs)
     (hg : ∀ i, CostIs (assertion g i) GroupCheck.cost)

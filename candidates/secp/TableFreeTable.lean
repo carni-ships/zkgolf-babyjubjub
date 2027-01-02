@@ -63,7 +63,7 @@ private lemma asStable (u v : Var TableFreeSwap.Pair K) (e e' : ProverEnvironmen
 open Challenge.Utils.ComputableWitnessLemmas
 private lemma bl (i : Var EndoPairBase.Bytes.InputsNeg K) (n : ℕ) : (subcircuit EndoPairBase.Bytes.circuit i).localLength n=1720 := rfl
 private lemma sl (i : Var TableFreeSwap.Inputs K) (n : ℕ) : (subcircuit TableFreeSwap.circuit i).localLength n=44 := rfl
-private lemma al (i : Var TableFreeAssembly.Inputs K) (n : ℕ) : (subcircuit TableFreeAssembly.circuit i).localLength n=6814 := rfl
+private lemma al (i : Var TableFreeAssembly.Inputs K) (n : ℕ) : (subcircuit TableFreeAssembly.circuit i).localLength n=6806 := rfl
 attribute [local irreducible] EndoPairBase.Bytes.circuit TableFreeSwap.circuit TableFreeAssembly.circuit MulCell.circuit
 theorem computableWitnesses : circuit.base.ComputableWitnesses := by
   intro n input env env'
@@ -117,13 +117,13 @@ lemma raw_affine (i : Var Inp K) (n : ℕ) : PatTable.Assemble.RawAffine ((main 
   obtain ⟨xs,h⟩:=slot i n;rw [h];exact (TableFreeAssembly.aff _ _).1
 lemma lows_affine (i : Var Inp K) (n : ℕ) : ∀ (j : ℕ) (hj : j<8), AffineW (((main i).output n).lows[j]'hj) := by
   obtain ⟨xs,h⟩:=slot i n;rw [h];exact (TableFreeAssembly.aff _ _).2
-lemma output_stable (i : Var Inp K) (n : ℕ) {k : ℕ} {e e' : ProverEnvironment K} (he : e.AgreesBelow k e') (hk : n+10343≤k) : eval e ((main i).output n)=eval e' ((main i).output n) := by
+lemma output_stable (i : Var Inp K) (n : ℕ) {k : ℕ} {e e' : ProverEnvironment K} (he : e.AgreesBelow k e') (hk : n+10335≤k) : eval e ((main i).output n)=eval e' ((main i).output n) := by
   obtain ⟨xs,h⟩:=slot i n;rw [h];exact TableFreeAssembly.stable _ _ he (by omega)
-lemma localLength (i : Var Inp K) : circuit.localLength i=10343 := by
-  change elaborated.localLength i=10343
+lemma localLength (i : Var Inp K) : circuit.localLength i=10335 := by
+  change elaborated.localLength i=10335
   rw [←elaborated.localLength_eq i 0]
   simp only [main,Circuit.bind_localLength_eq,bl,sl,mul_length,al,Nat.reduceAdd]
-lemma cost_call (i : Var Inp K) : CostIs (subcircuit circuit i) ⟨10343,10417⟩ := CostIs.subcircuit (circuit:=circuit) (cost i)
+lemma cost_call (i : Var Inp K) : CostIs (subcircuit circuit i) ⟨10335,10409⟩ := CostIs.subcircuit (circuit:=circuit) (cost i)
 lemma shape_call (i : Var Inp K) (hi : EndoPattern.AffineInput i.raw) (hpy : AffineW i.pNegY) (hqy : AffineW i.qNegY) : IsR1CSCirc (subcircuit circuit i) := IsR1CSCirc.subcircuit (circuit:=circuit) (shape _ hi hpy hqy)
 lemma usesIR_call (i : Var Inp K) : UsesIRCirc (subcircuit circuit i) := UsesIRCirc.subcircuit (circuit:=circuit) (ir _)
 end Solution.Secp256k1ScalarMul.TableFreePattern
@@ -349,7 +349,7 @@ attribute [local irreducible] PrepNeg.circuit preparedCircuit TableFreePattern.c
 
 set_option maxHeartbeats 800000
 noncomputable instance elaborated : ElaboratedCircuit (F circomPrime) GLVBuildTable.Inputs Out main where
-  localLength := fun _ => 11173
+  localLength := fun _ => 11165
   localLength_eq i n := by
     simp only [main,circuit_norm,hpl,TableFreePattern.localLength]
   output := tableAt

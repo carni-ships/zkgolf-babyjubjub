@@ -35,17 +35,17 @@ private lemma chain_congr {i i' : Inputs CF} {t t' : GLVBuildTable.Table CF}
 
 attribute [local irreducible] RefinedOddTable.circuit AggModes.circuit TerminalGroupedChain.circuit TerminalGroupedCheck.circuit TableFreeTable.elaborated
 
-def cost : Count := ⟨77286,83714⟩
+def cost : Count := ⟨77278,83706⟩
 private theorem costWith
     (odd : FormalCircuit CF GLVBuildTable.Inputs TableFreeTable.Out)
     (mode : FormalAssertion CF Modes.Inputs) (chain : FormalCircuit CF Radix16Chain.Inputs TerminalGroupedOutput.Outputs)
     (term : FormalAssertion CF TerminalGroupedCheck.Inputs)
-    (ho : ∀ i, CostIs (subcircuit odd i) ⟨11173,11255⟩)
+    (ho : ∀ i, CostIs (subcircuit odd i) ⟨11165,11247⟩)
     (hm : ∀ i, CostIs (assertion mode i) ⟨0,6⟩)
     (hc : ∀ i, CostIs (subcircuit chain i) ⟨65974,72310⟩)
     (ht : ∀ i, CostIs (assertion term i) ⟨139,143⟩)
     (i : Var Inputs CF) : CostIs (mainWith odd mode chain term i) cost := by
-  change CostIs _ (⟨11173,11255⟩ + (⟨0,6⟩ + (⟨65974,72310⟩ + ⟨139,143⟩)))
+  change CostIs _ (⟨11165,11247⟩ + (⟨0,6⟩ + (⟨65974,72310⟩ + ⟨139,143⟩)))
   unfold mainWith
   exact CostIs.bind (ho _) fun _ => CostIs.bind (hm _) fun _ =>
     CostIs.bind (hc _) fun _ => ht _
@@ -159,7 +159,7 @@ lemma evRawP (e : ProverEnvironment CF) (r : Var TableFreeAssembly.Out CF) : eva
   cases r;simp only [circuit_norm]
 
 lemma odd_output_stable (i : Var GLVBuildTable.Inputs CF) (n : ℕ) {k : ℕ}
-    {e e' : ProverEnvironment CF} (hag : e.AgreesBelow k e') (hk : n+11173≤k) :
+    {e e' : ProverEnvironment CF} (hag : e.AgreesBelow k e') (hk : n+11165≤k) :
     eval e (RefinedOddTable.circuit.output i n)=eval e' (RefinedOddTable.circuit.output i n) := by
   rw [odd_output_eq,evOdd,evOdd,eval_packValue,eval_packValue,evRawP,evRawP]
   have hraw := TableFreePattern.output_stable ⟨⟨i,TableFreeTable.basesAt i n⟩,TableFreeTable.negPyAt i n,TableFreeTable.qNegYExpr i.Q.y (TableFreeTable.negQyAt i n) (TableFreeTable.basesAt i n).r2.y⟩ (n+830) hag (by omega)
@@ -242,7 +242,7 @@ theorem computableWitnesses : circuit.ComputableWitnesses := by
   · refine FormalCircuit.subcircuit_flatStructuralComputableWitnesses_of_condition
       (Parent := Inputs) TerminalGroupedChain.circuit _ _ _ ?_ core_cw env env'
     intro k e e' hk hag hi
-    have hk' : n+11173≤k := by
+    have hk' : n+11165≤k := by
       simpa only [circuit_norm,RefinedOddTable.localLength,FormalCircuitBase.localLength,odd_length,mode_length,Nat.add_zero] using hk
     have ht := odd_output_stable (tableInput i) n hag hk'
     have ht' : eval e (RefinedOddTable.circuit.output (tableInput i) n).t = eval e' (RefinedOddTable.circuit.output (tableInput i) n).t := by
@@ -260,9 +260,9 @@ theorem computableWitnesses : circuit.ComputableWitnesses := by
     intro k e e' hk hag hi
     have hk' : chainOffset i n + 65974 ≤ k := by
       simpa only [chainOffset,tableVar,oddVar,circuit_norm,TerminalGroupedChain.coreLength] using hk
-    have hoff : chainOffset i n = n+11173+0 := by
+    have hoff : chainOffset i n = n+11165+0 := by
       have hm : AggModes.circuit.localLength (modeInput i (tableVar i n)) = 0 := mode_length _
-      have ho : RefinedOddTable.circuit.localLength (tableInput i) = 11173 := odd_length _
+      have ho : RefinedOddTable.circuit.localLength (tableInput i) = 11165 := odd_length _
       unfold chainOffset
       rw [hm,ho]
     have ho := odd_output_stable (tableInput i) n hag (by omega)
