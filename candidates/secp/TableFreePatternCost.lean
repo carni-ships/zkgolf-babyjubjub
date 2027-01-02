@@ -55,9 +55,9 @@ lemma cost (i : Var Inputs K) : CostIs (main i) ⟨6814,6858⟩ := by
   let v := TableFreeSign.circuit.output i.vp (n+114)
   let w := TableFreeSign.circuit.output i.vm (n+146)
   let p0 := TableFreePairEntry.circuit.output (⟨⟨i.up,v.pos,v.neg,sup⟩,i.up.negY⟩ : Var TableFreePairEntry.Inputs K) (n+178)
-  let p1 := TableFreePairEntry.circuit.output (⟨⟨i.up,w.pos,w.neg,sup⟩,i.up.negY⟩ : Var TableFreePairEntry.Inputs K) (n+1845)
-  let p2 := TableFreePairEntry.circuit.output (⟨⟨i.um,v.pos,v.neg,sum⟩,i.um.negY⟩ : Var TableFreePairEntry.Inputs K) (n+3512)
-  let p3 := TableFreePairEntry.circuit.output (⟨⟨i.um,w.pos,w.neg,sum⟩,i.um.negY⟩ : Var TableFreePairEntry.Inputs K) (n+5179)
+  let p1 := TableFreePairEntry.circuit.output (⟨⟨i.up,w.pos,w.neg,sup⟩,i.up.negY⟩ : Var TableFreePairEntry.Inputs K) (n+1837)
+  let p2 := TableFreePairEntry.circuit.output (⟨⟨i.um,v.pos,v.neg,sum⟩,i.um.negY⟩ : Var TableFreePairEntry.Inputs K) (n+3496)
+  let p3 := TableFreePairEntry.circuit.output (⟨⟨i.um,w.pos,w.neg,sum⟩,i.um.negY⟩ : Var TableFreePairEntry.Inputs K) (n+5155)
   exact fc (si i.up) (si i.um) i.vp i.vm ⟨⟨i.up,v.pos,v.neg,sup⟩,i.up.negY⟩ ⟨⟨i.up,w.pos,w.neg,sup⟩,i.up.negY⟩ ⟨⟨i.um,v.pos,v.neg,sum⟩,i.um.negY⟩ ⟨⟨i.um,w.pos,w.neg,sum⟩,i.um.negY⟩ (packL p2.r2 p0.r2 p3.r1 p1.r1 p3.r2 p1.r2 p2.r1 p0.r1) n
 lemma ir (i : Var Inputs K) : UsesIRCirc (main i) := by
   intro n
@@ -68,9 +68,9 @@ lemma ir (i : Var Inputs K) : UsesIRCirc (main i) := by
   let v := TableFreeSign.circuit.output i.vp (n+114)
   let w := TableFreeSign.circuit.output i.vm (n+146)
   let p0 := TableFreePairEntry.circuit.output (⟨⟨i.up,v.pos,v.neg,sup⟩,i.up.negY⟩ : Var TableFreePairEntry.Inputs K) (n+178)
-  let p1 := TableFreePairEntry.circuit.output (⟨⟨i.up,w.pos,w.neg,sup⟩,i.up.negY⟩ : Var TableFreePairEntry.Inputs K) (n+1845)
-  let p2 := TableFreePairEntry.circuit.output (⟨⟨i.um,v.pos,v.neg,sum⟩,i.um.negY⟩ : Var TableFreePairEntry.Inputs K) (n+3512)
-  let p3 := TableFreePairEntry.circuit.output (⟨⟨i.um,w.pos,w.neg,sum⟩,i.um.negY⟩ : Var TableFreePairEntry.Inputs K) (n+5179)
+  let p1 := TableFreePairEntry.circuit.output (⟨⟨i.up,w.pos,w.neg,sup⟩,i.up.negY⟩ : Var TableFreePairEntry.Inputs K) (n+1837)
+  let p2 := TableFreePairEntry.circuit.output (⟨⟨i.um,v.pos,v.neg,sum⟩,i.um.negY⟩ : Var TableFreePairEntry.Inputs K) (n+3496)
+  let p3 := TableFreePairEntry.circuit.output (⟨⟨i.um,w.pos,w.neg,sum⟩,i.um.negY⟩ : Var TableFreePairEntry.Inputs K) (n+5155)
   exact fi (si i.up) (si i.um) i.vp i.vm ⟨⟨i.up,v.pos,v.neg,sup⟩,i.up.negY⟩ ⟨⟨i.up,w.pos,w.neg,sup⟩,i.up.negY⟩ ⟨⟨i.um,v.pos,v.neg,sum⟩,i.um.negY⟩ ⟨⟨i.um,w.pos,w.neg,sum⟩,i.um.negY⟩ (packL p2.r2 p0.r2 p3.r1 p1.r1 p3.r2 p1.r2 p2.r1 p0.r1) n
 end TableFreeAssembly
 namespace TableFreePattern

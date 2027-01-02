@@ -58,11 +58,11 @@ variable (n : ℕ)
 variable (hl1 : ∀ i,setupC.localLength i=57) (hl2 : ∀ i,signC.localLength i=32) (hl3 : ∀ i,pairC.localLength i=1659)
 include hl1 hl2 hl3 in
 private lemma fsound (e : Environment K) : ConstraintsHold.Soundness e ((frame setupC signC pairC a b c d i0 i1 i2 i3 res).operations n) ↔
-  FH setupC a e n ∧ FH setupC b e (n+57) ∧ FH signC c e (n+114) ∧ FH signC d e (n+146) ∧ FH pairC i0 e (n+178) ∧ FH pairC i1 e (n+1845) ∧ FH pairC i2 e (n+3512) ∧ FH pairC i3 e (n+5179) := by
+  FH setupC a e n ∧ FH setupC b e (n+57) ∧ FH signC c e (n+114) ∧ FH signC d e (n+146) ∧ FH pairC i0 e (n+178) ∧ FH pairC i1 e (n+1837) ∧ FH pairC i2 e (n+3496) ∧ FH pairC i3 e (n+5155) := by
   simp only [frame,FH,circuit_norm,hl1,hl2,hl3,Nat.add_assoc,Nat.reduceAdd]
 include hl1 hl2 hl3 in
 private lemma fuses (e : ProverEnvironment K) : e.UsesLocalWitnessesCompleteness n ((frame setupC signC pairC a b c d i0 i1 i2 i3 res).operations n) ↔
-  FH setupC a e.toEnvironment n ∧ FH setupC b e.toEnvironment (n+57) ∧ FH signC c e.toEnvironment (n+114) ∧ FH signC d e.toEnvironment (n+146) ∧ FH pairC i0 e.toEnvironment (n+178) ∧ FH pairC i1 e.toEnvironment (n+1845) ∧ FH pairC i2 e.toEnvironment (n+3512) ∧ FH pairC i3 e.toEnvironment (n+5179) := by
+  FH setupC a e.toEnvironment n ∧ FH setupC b e.toEnvironment (n+57) ∧ FH signC c e.toEnvironment (n+114) ∧ FH signC d e.toEnvironment (n+146) ∧ FH pairC i0 e.toEnvironment (n+178) ∧ FH pairC i1 e.toEnvironment (n+1837) ∧ FH pairC i2 e.toEnvironment (n+3496) ∧ FH pairC i3 e.toEnvironment (n+5155) := by
   simp only [frame,FH,circuit_norm,hl1,hl2,hl3,Nat.add_assoc,Nat.reduceAdd]
 private lemma fcomplete (e : ProverEnvironment K) : ConstraintsHold.Completeness e ((frame setupC signC pairC a b c d i0 i1 i2 i3 res).operations n) ↔
   setupC.Assumptions (eval e a) ∧ setupC.Assumptions (eval e b) ∧ signC.Assumptions (eval e c) ∧ signC.Assumptions (eval e d) ∧ pairC.Assumptions (eval e i0) ∧ pairC.Assumptions (eval e i1) ∧ pairC.Assumptions (eval e i2) ∧ pairC.Assumptions (eval e i3) := by
@@ -78,9 +78,9 @@ noncomputable def body (setupC : FormalCircuit K TableFreeSetup.Inputs TableFree
   let v := signC.output i.vp (off+114)
   let w := signC.output i.vm (off+146)
   let p0 := pairC.output (⟨⟨i.up,v.pos,v.neg,sup⟩,i.up.negY⟩ : Var TableFreePairEntry.Inputs K) (off+178)
-  let p1 := pairC.output (⟨⟨i.up,w.pos,w.neg,sup⟩,i.up.negY⟩ : Var TableFreePairEntry.Inputs K) (off+1845)
-  let p2 := pairC.output (⟨⟨i.um,v.pos,v.neg,sum⟩,i.um.negY⟩ : Var TableFreePairEntry.Inputs K) (off+3512)
-  let p3 := pairC.output (⟨⟨i.um,w.pos,w.neg,sum⟩,i.um.negY⟩ : Var TableFreePairEntry.Inputs K) (off+5179)
+  let p1 := pairC.output (⟨⟨i.up,w.pos,w.neg,sup⟩,i.up.negY⟩ : Var TableFreePairEntry.Inputs K) (off+1837)
+  let p2 := pairC.output (⟨⟨i.um,v.pos,v.neg,sum⟩,i.um.negY⟩ : Var TableFreePairEntry.Inputs K) (off+3496)
+  let p3 := pairC.output (⟨⟨i.um,w.pos,w.neg,sum⟩,i.um.negY⟩ : Var TableFreePairEntry.Inputs K) (off+5155)
   frame setupC signC pairC (si i.up) (si i.um) i.vp i.vm
     (⟨⟨i.up,v.pos,v.neg,sup⟩,i.up.negY⟩ : Var TableFreePairEntry.Inputs K)
     (⟨⟨i.up,w.pos,w.neg,sup⟩,i.up.negY⟩ : Var TableFreePairEntry.Inputs K)

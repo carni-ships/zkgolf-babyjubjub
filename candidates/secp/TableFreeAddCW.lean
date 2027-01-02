@@ -302,7 +302,7 @@ lemma out (i : Var Inputs K) (n : ℕ) :
   change elaborated.output i n=_;rw [←elaborated.output_eq]
   simp only [main,circuit_norm,TableFreePairAdd.len,show ∀ (x : Var TableFreeCanonNoXBitsMux.Inputs K), TableFreeCanonNoXBitsMux.circuit.localLength x=15 from fun _=>rfl,Nat.add_assoc,Nat.reduceAdd]
 lemma cost (i : Var Inputs K) : CostIs (main i) ⟨1659,1670⟩ := by
-  unfold main;change CostIs _ ((⟨1629,1640⟩:Count)+(⟨19,19⟩+(⟨19,19⟩+Count.zero)))
+  unfold main;change CostIs _ ((⟨1629,1640⟩:Count)+(⟨15,15⟩+(⟨15,15⟩+Count.zero)))
   exact CostIs.bind (CostIs.subcircuit (circuit:=TableFreePairAdd.circuit) (TableFreePairAdd.cost _)) fun _=>
     CostIs.bind (CostIs.subcircuit (circuit:=TableFreeCanonNoXBitsMux.circuit) (TableFreeCanonNoXBitsMux.cost _)) fun _=>
     CostIs.bind (CostIs.subcircuit (circuit:=TableFreeCanonNoXBitsMux.circuit) (TableFreeCanonNoXBitsMux.cost _)) fun _=>CostIs.pure _

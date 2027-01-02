@@ -107,7 +107,7 @@ private lemma fs (ha : AffineW a.x ∧ AffineW a.y) (hb : AffineW b.x ∧ Affine
   refine IsR1CSCirc.bind (IsR1CSCirc.subcircuit (circuit:=TableFreePairEntry.circuit) (TableFreePairEntry.shape i3 hi3.1 hi3.2)) fun _=>?_
   exact IsR1CSCirc.pure _
 private lemma fw (p : Var Inputs K) (n : ℕ) (ha : Safe p n a) (hb : Safe p (n+57) b) (hc : Safe p (n+114) c) (hd : Safe p (n+146) d)
-    (hi0 : Safe p (n+178) i0) (hi1 : Safe p (n+1845) i1) (hi2 : Safe p (n+3512) i2) (hi3 : Safe p (n+5179) i3) :
+    (hi0 : Safe p (n+178) i0) (hi1 : Safe p (n+1837) i1) (hi2 : Safe p (n+3496) i2) (hi3 : Safe p (n+5155) i3) :
     Runs p n (frame TableFreeSetup.circuit TableFreeSign.circuit TableFreePairEntry.circuit a b c d i0 i1 i2 i3 r) := by
   unfold frame
   refine bind (call _ TableFreeSetup.cw _ _ _ ?_) ?_
@@ -151,13 +151,13 @@ lemma shape (i : Var Inputs K) (hi : Aff i) : IsR1CSCirc (main i) := by
   have aw:=TableFreeSign.aff i.vm (n+146) vm hvmn
   exact fs (si i.up) (si i.um) i.vp i.vm
     ⟨⟨i.up,v.pos,v.neg,sup⟩,i.up.negY⟩ ⟨⟨i.up,w.pos,w.neg,sup⟩,i.up.negY⟩ ⟨⟨i.um,v.pos,v.neg,sum⟩,i.um.negY⟩ ⟨⟨i.um,w.pos,w.neg,sum⟩,i.um.negY⟩
-    (packL (TableFreePairEntry.circuit.output (⟨⟨i.um,v.pos,v.neg,sum⟩,i.um.negY⟩ : Var TableFreePairEntry.Inputs K) (n+3512)).r2
+    (packL (TableFreePairEntry.circuit.output (⟨⟨i.um,v.pos,v.neg,sum⟩,i.um.negY⟩ : Var TableFreePairEntry.Inputs K) (n+3496)).r2
       (TableFreePairEntry.circuit.output (⟨⟨i.up,v.pos,v.neg,sup⟩,i.up.negY⟩ : Var TableFreePairEntry.Inputs K) (n+178)).r2
-      (TableFreePairEntry.circuit.output (⟨⟨i.um,w.pos,w.neg,sum⟩,i.um.negY⟩ : Var TableFreePairEntry.Inputs K) (n+5179)).r1
-      (TableFreePairEntry.circuit.output (⟨⟨i.up,w.pos,w.neg,sup⟩,i.up.negY⟩ : Var TableFreePairEntry.Inputs K) (n+1845)).r1
-      (TableFreePairEntry.circuit.output (⟨⟨i.um,w.pos,w.neg,sum⟩,i.um.negY⟩ : Var TableFreePairEntry.Inputs K) (n+5179)).r2
-      (TableFreePairEntry.circuit.output (⟨⟨i.up,w.pos,w.neg,sup⟩,i.up.negY⟩ : Var TableFreePairEntry.Inputs K) (n+1845)).r2
-      (TableFreePairEntry.circuit.output (⟨⟨i.um,v.pos,v.neg,sum⟩,i.um.negY⟩ : Var TableFreePairEntry.Inputs K) (n+3512)).r1
+      (TableFreePairEntry.circuit.output (⟨⟨i.um,w.pos,w.neg,sum⟩,i.um.negY⟩ : Var TableFreePairEntry.Inputs K) (n+5155)).r1
+      (TableFreePairEntry.circuit.output (⟨⟨i.up,w.pos,w.neg,sup⟩,i.up.negY⟩ : Var TableFreePairEntry.Inputs K) (n+1837)).r1
+      (TableFreePairEntry.circuit.output (⟨⟨i.um,w.pos,w.neg,sum⟩,i.um.negY⟩ : Var TableFreePairEntry.Inputs K) (n+5155)).r2
+      (TableFreePairEntry.circuit.output (⟨⟨i.up,w.pos,w.neg,sup⟩,i.up.negY⟩ : Var TableFreePairEntry.Inputs K) (n+1837)).r2
+      (TableFreePairEntry.circuit.output (⟨⟨i.um,v.pos,v.neg,sum⟩,i.um.negY⟩ : Var TableFreePairEntry.Inputs K) (n+3496)).r1
       (TableFreePairEntry.circuit.output (⟨⟨i.up,v.pos,v.neg,sup⟩,i.up.negY⟩ : Var TableFreePairEntry.Inputs K) (n+178)).r1)
     up.2 um.2 vp vm ⟨⟨up,av.1,av.2,ap⟩,hupn⟩ ⟨⟨up,aw.1,aw.2,ap⟩,hupn⟩ ⟨⟨um,av.1,av.2,am⟩,humn⟩ ⟨⟨um,aw.1,aw.2,am⟩,humn⟩ n
 lemma cw : circuit.ComputableWitnesses := by
@@ -168,9 +168,9 @@ lemma cw : circuit.ComputableWitnesses := by
   let v := TableFreeSign.circuit.output i.vp (n+114)
   let w := TableFreeSign.circuit.output i.vm (n+146)
   let p0 := TableFreePairEntry.circuit.output (⟨⟨i.up,v.pos,v.neg,sup⟩,i.up.negY⟩ : Var TableFreePairEntry.Inputs K) (n+178)
-  let p1 := TableFreePairEntry.circuit.output (⟨⟨i.up,w.pos,w.neg,sup⟩,i.up.negY⟩ : Var TableFreePairEntry.Inputs K) (n+1845)
-  let p2 := TableFreePairEntry.circuit.output (⟨⟨i.um,v.pos,v.neg,sum⟩,i.um.negY⟩ : Var TableFreePairEntry.Inputs K) (n+3512)
-  let p3 := TableFreePairEntry.circuit.output (⟨⟨i.um,w.pos,w.neg,sum⟩,i.um.negY⟩ : Var TableFreePairEntry.Inputs K) (n+5179)
+  let p1 := TableFreePairEntry.circuit.output (⟨⟨i.up,w.pos,w.neg,sup⟩,i.up.negY⟩ : Var TableFreePairEntry.Inputs K) (n+1837)
+  let p2 := TableFreePairEntry.circuit.output (⟨⟨i.um,v.pos,v.neg,sum⟩,i.um.negY⟩ : Var TableFreePairEntry.Inputs K) (n+3496)
+  let p3 := TableFreePairEntry.circuit.output (⟨⟨i.um,w.pos,w.neg,sum⟩,i.um.negY⟩ : Var TableFreePairEntry.Inputs K) (n+5155)
   apply fw (si i.up) (si i.um) i.vp i.vm
     ⟨⟨i.up,v.pos,v.neg,sup⟩,i.up.negY⟩ ⟨⟨i.up,w.pos,w.neg,sup⟩,i.up.negY⟩ ⟨⟨i.um,v.pos,v.neg,sum⟩,i.um.negY⟩ ⟨⟨i.um,w.pos,w.neg,sum⟩,i.um.negY⟩
     (packL p2.r2 p0.r2 p3.r1 p1.r1 p3.r2 p1.r2 p2.r1 p0.r1) i n ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ e e'
@@ -209,9 +209,9 @@ private lemma at_ (i : Var Inputs K) (n : ℕ) : circuit.output i n=
   let v := TableFreeSign.circuit.output i.vp (n+114)
   let w := TableFreeSign.circuit.output i.vm (n+146)
   let p0 := TableFreePairEntry.circuit.output (⟨⟨i.up,v.pos,v.neg,sup⟩,i.up.negY⟩ : Var TableFreePairEntry.Inputs K) (n+178)
-  let p1 := TableFreePairEntry.circuit.output (⟨⟨i.up,w.pos,w.neg,sup⟩,i.up.negY⟩ : Var TableFreePairEntry.Inputs K) (n+1845)
-  let p2 := TableFreePairEntry.circuit.output (⟨⟨i.um,v.pos,v.neg,sum⟩,i.um.negY⟩ : Var TableFreePairEntry.Inputs K) (n+3512)
-  let p3 := TableFreePairEntry.circuit.output (⟨⟨i.um,w.pos,w.neg,sum⟩,i.um.negY⟩ : Var TableFreePairEntry.Inputs K) (n+5179)
+  let p1 := TableFreePairEntry.circuit.output (⟨⟨i.up,w.pos,w.neg,sup⟩,i.up.negY⟩ : Var TableFreePairEntry.Inputs K) (n+1837)
+  let p2 := TableFreePairEntry.circuit.output (⟨⟨i.um,v.pos,v.neg,sum⟩,i.um.negY⟩ : Var TableFreePairEntry.Inputs K) (n+3496)
+  let p3 := TableFreePairEntry.circuit.output (⟨⟨i.um,w.pos,w.neg,sum⟩,i.um.negY⟩ : Var TableFreePairEntry.Inputs K) (n+5155)
   (packL p2.r2 p0.r2 p3.r1 p1.r1 p3.r2 p1.r2 p2.r1 p0.r1) := by
   rw [show circuit.output i n=(main i).output n from (elaborated.output_eq i n).symm]
   rw [show (main i).output n=(body TableFreeSetup.circuit TableFreeSign.circuit TableFreePairEntry.circuit i n).output n from program_output _ _ _ i n];unfold body;rw [fout]
@@ -228,12 +228,12 @@ lemma aff (i : Var Inputs K) (n : ℕ) : RawAffine (circuit.output i n).raw ∧ 
   rw [at_]
   have h15:=TableFreePairEntry.aff1 i0 (n+178)
   have h3:=TableFreePairEntry.aff2 i0 (n+178)
-  have h7:=TableFreePairEntry.aff1 i1 (n+1845)
-  have h11:=TableFreePairEntry.aff2 i1 (n+1845)
-  have h13:=TableFreePairEntry.aff1 i2 (n+3512)
-  have h1:=TableFreePairEntry.aff2 i2 (n+3512)
-  have h5:=TableFreePairEntry.aff1 i3 (n+5179)
-  have h9:=TableFreePairEntry.aff2 i3 (n+5179)
+  have h7:=TableFreePairEntry.aff1 i1 (n+1837)
+  have h11:=TableFreePairEntry.aff2 i1 (n+1837)
+  have h13:=TableFreePairEntry.aff1 i2 (n+3496)
+  have h1:=TableFreePairEntry.aff2 i2 (n+3496)
+  have h5:=TableFreePairEntry.aff1 i3 (n+5155)
+  have h9:=TableFreePairEntry.aff2 i3 (n+5155)
   refine ⟨⟨h15.2,h1.1,h13.2,h3.1,h11.2,h5.1,h9.2,h7.1,h7.2,h9.1,h5.2,h11.1,h3.2,h13.1,h1.2,h15.1⟩,?_⟩
   intro j hj;simp only [packL]
   interval_cases j
@@ -251,14 +251,14 @@ lemma stable (i : Var Inputs K) (n : ℕ) {k : ℕ} {e e' : ProverEnvironment K}
   let v := TableFreeSign.circuit.output i.vp (n+114)
   let w := TableFreeSign.circuit.output i.vm (n+146)
   let p0 := TableFreePairEntry.circuit.output (⟨⟨i.up,v.pos,v.neg,sup⟩,i.up.negY⟩ : Var TableFreePairEntry.Inputs K) (n+178)
-  let p1 := TableFreePairEntry.circuit.output (⟨⟨i.up,w.pos,w.neg,sup⟩,i.up.negY⟩ : Var TableFreePairEntry.Inputs K) (n+1845)
-  let p2 := TableFreePairEntry.circuit.output (⟨⟨i.um,v.pos,v.neg,sum⟩,i.um.negY⟩ : Var TableFreePairEntry.Inputs K) (n+3512)
-  let p3 := TableFreePairEntry.circuit.output (⟨⟨i.um,w.pos,w.neg,sum⟩,i.um.negY⟩ : Var TableFreePairEntry.Inputs K) (n+5179)
+  let p1 := TableFreePairEntry.circuit.output (⟨⟨i.up,w.pos,w.neg,sup⟩,i.up.negY⟩ : Var TableFreePairEntry.Inputs K) (n+1837)
+  let p2 := TableFreePairEntry.circuit.output (⟨⟨i.um,v.pos,v.neg,sum⟩,i.um.negY⟩ : Var TableFreePairEntry.Inputs K) (n+3496)
+  let p3 := TableFreePairEntry.circuit.output (⟨⟨i.um,w.pos,w.neg,sum⟩,i.um.negY⟩ : Var TableFreePairEntry.Inputs K) (n+5155)
   rw [at_]
   have h0 : eval e p0=eval e' p0 := TableFreePairEntry.stable (⟨⟨i.up,v.pos,v.neg,sup⟩,i.up.negY⟩ : Var TableFreePairEntry.Inputs K) (n+178) he (by omega)
-  have h1 : eval e p1=eval e' p1 := TableFreePairEntry.stable (⟨⟨i.up,w.pos,w.neg,sup⟩,i.up.negY⟩ : Var TableFreePairEntry.Inputs K) (n+1845) he (by omega)
-  have h2 : eval e p2=eval e' p2 := TableFreePairEntry.stable (⟨⟨i.um,v.pos,v.neg,sum⟩,i.um.negY⟩ : Var TableFreePairEntry.Inputs K) (n+3512) he (by omega)
-  have h3 : eval e p3=eval e' p3 := TableFreePairEntry.stable (⟨⟨i.um,w.pos,w.neg,sum⟩,i.um.negY⟩ : Var TableFreePairEntry.Inputs K) (n+5179) he (by omega)
+  have h1 : eval e p1=eval e' p1 := TableFreePairEntry.stable (⟨⟨i.up,w.pos,w.neg,sup⟩,i.up.negY⟩ : Var TableFreePairEntry.Inputs K) (n+1837) he (by omega)
+  have h2 : eval e p2=eval e' p2 := TableFreePairEntry.stable (⟨⟨i.um,v.pos,v.neg,sum⟩,i.um.negY⟩ : Var TableFreePairEntry.Inputs K) (n+3496) he (by omega)
+  have h3 : eval e p3=eval e' p3 := TableFreePairEntry.stable (⟨⟨i.um,w.pos,w.neg,sum⟩,i.um.negY⟩ : Var TableFreePairEntry.Inputs K) (n+5155) he (by omega)
   change eval e (packL p2.r2 p0.r2 p3.r1 p1.r1 p3.r2 p1.r2 p2.r1 p0.r1)=eval e' (packL p2.r2 p0.r2 p3.r1 p1.r1 p3.r2 p1.r2 p2.r1 p0.r1)
   simp only [CircuitType.eval_expression_prover_to_verifier,ProvableStruct.eval_eq_eval,evP,evR1,evR2] at h0 h1 h2 h3 ⊢
   rw [h0,h1,h2,h3]
