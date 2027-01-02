@@ -1592,7 +1592,6 @@ private theorem crt4Slope_eval_eq (env : ProverEnvironment Host)
   rw [Nat.mod_eq_of_lt hlam_lt]
   exact ZMod.val_natCast_of_lt (lt_trans hlam_lt (by decide))
 
-attribute [local irreducible] crt4SlopeRaw in
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 12000000 in
 theorem montStepB_complete (env : ProverEnvironment Host) (cBits : ℕ) (hc : 2 ^ cBits < scalarPrime) (hc_lo : 1 ≤ cBits) (hc_hi : cBits ≤ 80)
@@ -1701,8 +1700,8 @@ theorem montStepB_complete (env : ProverEnvironment Host) (cBits : ℕ) (hc : 2 
   have hlam_lt : rSl.1 < 2 ^ 254 := lt_trans hlam_lt_q (by decide)
   have hk1_lt : rSl.2 < 2 ^ 260 := hslSpec.2.2
   have hk1_hi_lt : rSl.2 / 2 ^ 132 < 2 ^ 128 := by omega
-  have hsl0_val : (slW[0].eval env.toEnvironment).val = rSl.1 :=
-    crt4Slope_eval_eq env sign acc.x xQ.2 (pack2 acc.y0) (pack2 yQ.2) acc.S0 acc.S1 acc.SP
+  have hsl0_val : (slW[0].eval env.toEnvironment).val = rSl.1 := by
+    exact @crt4Slope_eval_eq env sign acc.x xQ.2 (pack2 acc.y0) (pack2 yQ.2) acc.S0 acc.S1 acc.SP
       vxP vxQ y0_nat vyQU vs0u vs1u vsp rfl hxQ_256 hy0_256 rfl rfl rfl rfl slW hslW hlam_lt
   apply completeJudge.bind (unpack4_16_complete env slW[0] (by rw [hsl0_val]; exact hlam_lt))
   intro lamPair ⟨hlam', hlam16'⟩
