@@ -65,7 +65,7 @@ lemma shape (i : Var Inputs K) (hi : Aff i) : IsR1CSCirc (main i) := by
     interval_cases j <;> (try simp only [Vector.getElem_mk,List.getElem_toArray,List.getElem_cons_zero,List.getElem_cons_succ]) <;>
       exact Affine.add (hx _ _) (Affine.fconst_mul _ (hx _ _))
   refine IsR1CSCirc.bind (isR1CS_sub_mux _ (hi.2.1.1.2.2.add (affine_sub_cancelLow _ c1)) hld1.affineProvable hlb1.affineProvable) fun _=>?_
-  refine IsR1CSCirc.bind_out (isR1CS_sub_cancelLow _ ht hi.1.1.2.1 hi.2.2.1.1.2.1) fun c2=>?_
+  have hc2 : Affine (tVal - CancelLow.circuit.output (TableFreeAdd.ci (in1 i) tVal) c1) := ht.sub (affine_sub_cancelLow _ c1)
   refine IsR1CSCirc.bind_out (IsR1CSCirc.subcircuit (circuit:=TableFreeModeHalf.circuit) (TableFreeModeHalf.shape _ ⟨hi.1.2.2,hi.2.2.1.2.2,hi.2.2.2.1,hi.2.2.2.2,ht⟩)) fun mh2=>?_
   have hmh2 := TableFreeModeHalf.aff (TableFreeAdd.modeHalf (in2 i) tVal) mh2
   refine IsR1CSCirc.bind_out (IsR1CSCirc.subcircuitWithAssertion (circuit:=TableFreeVirtual.circuit) (TableFreeVirtual.shape _)) fun v2=>?_
@@ -73,7 +73,7 @@ lemma shape (i : Var Inputs K) (hi : Aff i) : IsR1CSCirc (main i) := by
   refine IsR1CSCirc.bind (IsR1CSCirc.assertion (circuit:=TableFreeCheck.circuit) (TableFreeCheck.shape _ (TableFreeAdd.checkAff (in2 i) _ _ hi2 ⟨hd,hd2,hmh2.1,hmh2.2⟩ hv2))) fun _=>?_
   have hd2x : AffineW (TableFreeFlags.dx i.p.point.x i.q2.point.x) := by
     intro j hj;rw [TableFreeFlags.dx,Vector.getElem_ofFn];exact Affine.sub (hi.1.1.1 _ _) (hi.2.2.1.1.1 _ _)
-  refine IsR1CSCirc.bind (isR1CS_sub_mux _ (hi.2.2.1.1.2.2.add (affine_sub_cancelLow _ c2)) hd2x.affineProvable hv2.1.1.affineProvable) fun _=>?_
+  refine IsR1CSCirc.bind (isR1CS_sub_mux _ (hi.2.2.1.1.2.2.add hc2) hd2x.affineProvable hv2.1.1.affineProvable) fun _=>?_
   refine IsR1CSCirc.bind (isR1CS_sub_mux _ hi.2.2.1.1.2.2 hi.1.1.2.1.affineProvable hv2.2.1.1.affineProvable) fun _=>?_
   have hld2 : AffineW (TableFreeLows.lowsDiff i.p.x i.q2.x) := by
     intro j hj;simp only [TableFreeLows.lowsDiff,TableFreeLows.lowsOf,Vector.getElem_ofFn]
@@ -84,7 +84,7 @@ lemma shape (i : Var Inputs K) (hi : Aff i) : IsR1CSCirc (main i) := by
     intro j hj;simp only [TableFreeLows.lowsOf]
     interval_cases j <;> (try simp only [Vector.getElem_mk,List.getElem_toArray,List.getElem_cons_zero,List.getElem_cons_succ]) <;>
       exact Affine.add (hx _ _) (Affine.fconst_mul _ (hx _ _))
-  exact IsR1CSCirc.bind (isR1CS_sub_mux _ (hi.2.2.1.1.2.2.add (affine_sub_cancelLow _ c2)) hld2.affineProvable hlb2.affineProvable) fun _=>IsR1CSCirc.pure _
+  exact IsR1CSCirc.bind (isR1CS_sub_mux _ (hi.2.2.1.1.2.2.add hc2) hld2.affineProvable hlb2.affineProvable) fun _=>IsR1CSCirc.pure _
 lemma ir (i : Var Inputs K) : UsesIRCirc (main i) := by
   unfold main
   refine UsesIRCirc.bind (UsesIRCirc.subcircuit (circuit:=EqFe.circuit) (EqFe.usesIR _)) fun _=>?_
@@ -95,30 +95,29 @@ lemma ir (i : Var Inputs K) : UsesIRCirc (main i) := by
   refine UsesIRCirc.bind (UsesIRCirc.subcircuitWithAssertion (circuit:=TableFreeVirtual.circuit) (TableFreeVirtual.ir _)) fun _=>?_
   refine UsesIRCirc.bind (UsesIRCirc.assertion (circuit:=TableFreeCheck.circuit) (TableFreeCheck.usesIR _)) fun _=>?_
   refine UsesIRCirc.bind (UsesIRCirc.subcircuit (circuit:=Mux.circuit) (ArithmeticIR.usesIR_mux _)) fun _=>UsesIRCirc.bind (UsesIRCirc.subcircuit (circuit:=Mux.circuit) (ArithmeticIR.usesIR_mux _)) fun _=>UsesIRCirc.bind (UsesIRCirc.subcircuit (circuit:=Mux.circuit) (ArithmeticIR.usesIR_mux _)) fun _=>?_
-  refine UsesIRCirc.bind (UsesIRCirc.subcircuit (circuit:=CancelLow.circuit) (CancelLow.usesIR _)) fun _=>?_
   refine UsesIRCirc.bind (UsesIRCirc.subcircuit (circuit:=TableFreeModeHalf.circuit) (TableFreeModeHalf.ir _)) fun _=>?_
   refine UsesIRCirc.bind (UsesIRCirc.subcircuitWithAssertion (circuit:=TableFreeVirtual.circuit) (TableFreeVirtual.ir _)) fun _=>?_
   refine UsesIRCirc.bind (UsesIRCirc.assertion (circuit:=TableFreeCheck.circuit) (TableFreeCheck.usesIR _)) fun _=>?_
   exact UsesIRCirc.bind (UsesIRCirc.subcircuit (circuit:=Mux.circuit) (ArithmeticIR.usesIR_mux _)) fun _=>UsesIRCirc.bind (UsesIRCirc.subcircuit (circuit:=Mux.circuit) (ArithmeticIR.usesIR_mux _)) fun _=>UsesIRCirc.bind (UsesIRCirc.subcircuit (circuit:=Mux.circuit) (ArithmeticIR.usesIR_mux _)) fun _=>UsesIRCirc.pure _
 def at1_ (n : ℕ) : Var FlaggedPoint K := ⟨varFromOffset Emu (n+822),varFromOffset Emu (n+826),var ⟨n+40⟩⟩
-def at2_ (n : ℕ) : Var FlaggedPoint K := ⟨varFromOffset Emu (n+1617),varFromOffset Emu (n+1621),var ⟨n+835⟩⟩
+def at2_ (n : ℕ) : Var FlaggedPoint K := ⟨varFromOffset Emu (n+1615),varFromOffset Emu (n+1619),Expression.sub (var ⟨n+2⟩) (var ⟨n+40⟩)⟩
 lemma mlw (i : Var (Mux.Inputs (fields 16)) K) : (Mux.circuit (M:=fields 16)).localLength i=16 := rfl
 lemma sql (i : Var (fields 16) K) : Radix16Square.circuit.localLength i=20 := rfl
 lemma mhl (i : Var TableFreeModeHalf.Inputs K) : TableFreeModeHalf.circuit.localLength i=35 := rfl
-lemma len (i : Var Inputs K) : circuit.localLength i=1629 := by
-  change elaborated.localLength i=1629;rw [←elaborated.localLength_eq i 0]
+lemma len (i : Var Inputs K) : circuit.localLength i=1627 := by
+  change elaborated.localLength i=1627;rw [←elaborated.localLength_eq i 0]
   simp only [main,circuit_norm,TableFreeAdd.ml,TableFreeAdd.eqfel,mlw,sql,TableFreeAdd.cl,mhl,TableFreeAdd.vl,TableFreeAdd.zl,Nat.add_assoc,Nat.reduceAdd]
 lemma out (i : Var Inputs K) (n : ℕ) :
-    circuit.output i n=⟨⟨at1_ n,varFromOffset Emu (n+830)⟩,⟨at2_ n,varFromOffset Emu (n+1625)⟩,
+    circuit.output i n=⟨⟨at1_ n,varFromOffset Emu (n+830)⟩,⟨at2_ n,varFromOffset Emu (n+1623)⟩,
       (TableFreeVirtual.circuit.output (TableFreeAdd.points (in1 i)) (n+76)).yb0,
-      (TableFreeVirtual.circuit.output (TableFreeAdd.points (in2 i)) (n+871)).yb0⟩ := by
+      (TableFreeVirtual.circuit.output (TableFreeAdd.points (in2 i)) (n+869)).yb0⟩ := by
   change ElaboratedCircuit.output main i n=_;rw [←elaborated.output_eq]
   simp only [main,at1_,at2_,circuit_norm,FlaggedPoint.mk.injEq,TableFreeAdd.Out.mk.injEq,Out.mk.injEq,TableFreeAdd.ml,TableFreeAdd.mo,TableFreeAdd.eqfel,mlw,sql,TableFreeAdd.cl,TableFreeAdd.co,mhl,TableFreeAdd.vl,TableFreeAdd.zl,Nat.add_assoc,Nat.reduceAdd]
   refine ⟨⟨⟨?_,?_⟩,?_⟩,⟨⟨?_,?_⟩,?_⟩⟩ <;> ext j hj <;> simp only [Vector.getElem_mapRange] <;> congr 2 <;> omega
 lemma aff1 (i : Var Inputs K) (n : ℕ) : AffineFP (circuit.output i n).o1.P := by
   rw [out];exact ⟨affineW_varFromOffset _ _,affineW_varFromOffset _ _,Affine.var _⟩
 lemma aff2 (i : Var Inputs K) (n : ℕ) : AffineFP (circuit.output i n).o2.P := by
-  rw [out];exact ⟨affineW_varFromOffset _ _,affineW_varFromOffset _ _,Affine.var _⟩
+  rw [out];exact ⟨affineW_varFromOffset _ _,affineW_varFromOffset _ _,Affine.sub (Affine.var _) (Affine.var _)⟩
 lemma affLo1 (i : Var Inputs K) (n : ℕ) : AffineW (circuit.output i n).o1.lo := by
   rw [out];exact affineW_varFromOffset _ _
 lemma affLo2 (i : Var Inputs K) (n : ℕ) : AffineW (circuit.output i n).o2.lo := by
@@ -163,8 +162,8 @@ lemma ir (i : Var Inputs K) : UsesIRCirc (main i) := by
   refine UsesIRCirc.bind (UsesIRCirc.subcircuit (circuit := NegYFromBits.circuit) (NegYFromBits.usesIR _)) fun _=>?_
   exact UsesIRCirc.bind (UsesIRCirc.subcircuit (circuit:=Mux.circuit) (ArithmeticIR.usesIR_mux _)) fun _=>UsesIRCirc.pure _
 end TableFreeCanonNoXBitsMux
-lemma TableFreePairEntry.len (i : Var TableFreePairEntry.Inputs K) : TableFreePairEntry.circuit.localLength i=1659 := by
-  change TableFreePairEntry.elaborated.localLength i=1659
+lemma TableFreePairEntry.len (i : Var TableFreePairEntry.Inputs K) : TableFreePairEntry.circuit.localLength i=1657 := by
+  change TableFreePairEntry.elaborated.localLength i=1657
   rw [←TableFreePairEntry.elaborated.localLength_eq i 0]
   simp only [TableFreePairEntry.main,circuit_norm,TableFreePairAdd.len,show ∀ (x : Var TableFreeCanonNoXBitsMux.Inputs K), TableFreeCanonNoXBitsMux.circuit.localLength x=15 from fun _=>rfl,Nat.reduceAdd]
 end Solution.Secp256k1ScalarMul

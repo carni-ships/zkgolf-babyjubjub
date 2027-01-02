@@ -55,14 +55,14 @@ variable (setupC : FormalCircuit K TableFreeSetup.Inputs TableFreeSetup.Out)
 variable (a : Var TableFreeSetup.Inputs K) (b : Var TableFreeSetup.Inputs K) (c : Var TableFreeSwap.Pt K) (d : Var TableFreeSwap.Pt K)
     (i0 : Var TableFreePairEntry.Inputs K) (i1 : Var TableFreePairEntry.Inputs K) (i2 : Var TableFreePairEntry.Inputs K) (i3 : Var TableFreePairEntry.Inputs K) (res : Var Out K)
 variable (n : ℕ)
-variable (hl1 : ∀ i,setupC.localLength i=57) (hl2 : ∀ i,signC.localLength i=32) (hl3 : ∀ i,pairC.localLength i=1659)
+variable (hl1 : ∀ i,setupC.localLength i=57) (hl2 : ∀ i,signC.localLength i=32) (hl3 : ∀ i,pairC.localLength i=1657)
 include hl1 hl2 hl3 in
 private lemma fsound (e : Environment K) : ConstraintsHold.Soundness e ((frame setupC signC pairC a b c d i0 i1 i2 i3 res).operations n) ↔
-  FH setupC a e n ∧ FH setupC b e (n+57) ∧ FH signC c e (n+114) ∧ FH signC d e (n+146) ∧ FH pairC i0 e (n+178) ∧ FH pairC i1 e (n+1837) ∧ FH pairC i2 e (n+3496) ∧ FH pairC i3 e (n+5155) := by
+  FH setupC a e n ∧ FH setupC b e (n+57) ∧ FH signC c e (n+114) ∧ FH signC d e (n+146) ∧ FH pairC i0 e (n+178) ∧ FH pairC i1 e (n+1835) ∧ FH pairC i2 e (n+3492) ∧ FH pairC i3 e (n+5149) := by
   simp only [frame,FH,circuit_norm,hl1,hl2,hl3,Nat.add_assoc,Nat.reduceAdd]
 include hl1 hl2 hl3 in
 private lemma fuses (e : ProverEnvironment K) : e.UsesLocalWitnessesCompleteness n ((frame setupC signC pairC a b c d i0 i1 i2 i3 res).operations n) ↔
-  FH setupC a e.toEnvironment n ∧ FH setupC b e.toEnvironment (n+57) ∧ FH signC c e.toEnvironment (n+114) ∧ FH signC d e.toEnvironment (n+146) ∧ FH pairC i0 e.toEnvironment (n+178) ∧ FH pairC i1 e.toEnvironment (n+1837) ∧ FH pairC i2 e.toEnvironment (n+3496) ∧ FH pairC i3 e.toEnvironment (n+5155) := by
+  FH setupC a e.toEnvironment n ∧ FH setupC b e.toEnvironment (n+57) ∧ FH signC c e.toEnvironment (n+114) ∧ FH signC d e.toEnvironment (n+146) ∧ FH pairC i0 e.toEnvironment (n+178) ∧ FH pairC i1 e.toEnvironment (n+1835) ∧ FH pairC i2 e.toEnvironment (n+3492) ∧ FH pairC i3 e.toEnvironment (n+5149) := by
   simp only [frame,FH,circuit_norm,hl1,hl2,hl3,Nat.add_assoc,Nat.reduceAdd]
 private lemma fcomplete (e : ProverEnvironment K) : ConstraintsHold.Completeness e ((frame setupC signC pairC a b c d i0 i1 i2 i3 res).operations n) ↔
   setupC.Assumptions (eval e a) ∧ setupC.Assumptions (eval e b) ∧ signC.Assumptions (eval e c) ∧ signC.Assumptions (eval e d) ∧ pairC.Assumptions (eval e i0) ∧ pairC.Assumptions (eval e i1) ∧ pairC.Assumptions (eval e i2) ∧ pairC.Assumptions (eval e i3) := by
@@ -78,9 +78,9 @@ noncomputable def body (setupC : FormalCircuit K TableFreeSetup.Inputs TableFree
   let v := signC.output i.vp (off+114)
   let w := signC.output i.vm (off+146)
   let p0 := pairC.output (⟨⟨i.up,v.pos,v.neg,sup⟩,i.up.negY⟩ : Var TableFreePairEntry.Inputs K) (off+178)
-  let p1 := pairC.output (⟨⟨i.up,w.pos,w.neg,sup⟩,i.up.negY⟩ : Var TableFreePairEntry.Inputs K) (off+1837)
-  let p2 := pairC.output (⟨⟨i.um,v.pos,v.neg,sum⟩,i.um.negY⟩ : Var TableFreePairEntry.Inputs K) (off+3496)
-  let p3 := pairC.output (⟨⟨i.um,w.pos,w.neg,sum⟩,i.um.negY⟩ : Var TableFreePairEntry.Inputs K) (off+5155)
+  let p1 := pairC.output (⟨⟨i.up,w.pos,w.neg,sup⟩,i.up.negY⟩ : Var TableFreePairEntry.Inputs K) (off+1835)
+  let p2 := pairC.output (⟨⟨i.um,v.pos,v.neg,sum⟩,i.um.negY⟩ : Var TableFreePairEntry.Inputs K) (off+3492)
+  let p3 := pairC.output (⟨⟨i.um,w.pos,w.neg,sum⟩,i.um.negY⟩ : Var TableFreePairEntry.Inputs K) (off+5149)
   frame setupC signC pairC (si i.up) (si i.um) i.vp i.vm
     (⟨⟨i.up,v.pos,v.neg,sup⟩,i.up.negY⟩ : Var TableFreePairEntry.Inputs K)
     (⟨⟨i.up,w.pos,w.neg,sup⟩,i.up.negY⟩ : Var TableFreePairEntry.Inputs K)
@@ -103,13 +103,13 @@ lemma program_output (setupC : FormalCircuit K TableFreeSetup.Inputs TableFreeSe
     (program setupC signC pairC i).output n=(body setupC signC pairC i n).output n := rfl
 private lemma l1' (i : Var TableFreeSetup.Inputs K) : TableFreeSetup.circuit.localLength i=57 := rfl
 private lemma l2' (i : Var TableFreeSwap.Pt K) : TableFreeSign.circuit.localLength i=32 := rfl
-private lemma l3' (i : Var TableFreePairEntry.Inputs K) : TableFreePairEntry.circuit.localLength i=1659 := TableFreePairEntry.len i
+private lemma l3' (i : Var TableFreePairEntry.Inputs K) : TableFreePairEntry.circuit.localLength i=1657 := TableFreePairEntry.len i
 private lemma g1 : TableFreeSetup.circuit.channelsWithGuarantees=[] := rfl
 private lemma g2 : TableFreeSign.circuit.channelsWithGuarantees=[] := rfl
 private lemma g3 : TableFreePairEntry.circuit.channelsWithGuarantees=[] := rfl
 attribute [local irreducible] TableFreeSetup.circuit TableFreeSign.circuit TableFreePairEntry.circuit
 noncomputable instance elaborated : ElaboratedCircuit K Inputs Out main where
-  localLength := fun _=>6814
+  localLength := fun _=>6806
   localLength_eq := by intro i n;simp only [main,program,body,frame,circuit_norm,l1',l2',l3',Nat.reduceAdd]
   subcircuitsConsistent := by intro i n;simp only [main,program,body,frame,circuit_norm,l1',l2',l3',Nat.add_zero,Nat.add_assoc,Nat.reduceAdd] <;> repeat' constructor <;> omega
   channelsLawful := by simp only [ElaboratedCircuit.ChannelsLawful,main,program,body,frame,g1,g2,g3,circuit_norm,seval]
@@ -133,10 +133,30 @@ private lemma post (i : Inputs K) (sup sum : TableFreeSetup.Out K) (v w : TableF
   obtain ⟨vpx,vnx⟩:=vex evp
   obtain ⟨wpx,wnx⟩:=wex evm
   refine ⟨⟨av,aw⟩,⟨
-    ⟨⟨⟨⟨up,vpg.1.1,uf,vpg.1.2⟩,uas,vpg.2,hp⟩,⟨⟨up,vng.1.1,uf,vng.1.2⟩,uas,vng.2,hp⟩,veqx,veqf,veqw⟩,uf,hvp_v,hvp_d⟩,
-    ⟨⟨⟨⟨up,wpg.1.1,uf,wpg.1.2⟩,uas,wpg.2,hp⟩,⟨⟨up,wng.1.1,uf,wng.1.2⟩,uas,wng.2,hp⟩,weqx,weqf,weqw⟩,uf,hvp_v,hvp_d⟩,
-    ⟨⟨⟨⟨um,vpg.1.1,mf,vpg.1.2⟩,mas,vpg.2,hm⟩,⟨⟨um,vng.1.1,mf,vng.1.2⟩,mas,vng.2,hm⟩,veqx,veqf,veqw⟩,mf,hvm_v,hvm_d⟩,
-    ⟨⟨⟨⟨um,wpg.1.1,mf,wpg.1.2⟩,mas,wpg.2,hm⟩,⟨⟨um,wng.1.1,mf,wng.1.2⟩,mas,wng.2,hm⟩,weqx,weqf,weqw⟩,mf,hvm_v,hvm_d⟩⟩,?_⟩
+    ⟨⟨⟨⟨up,vpg.1.1,uf,vpg.1.2⟩,uas,vpg.2,hp⟩,⟨⟨up,vng.1.1,uf,vng.1.2⟩,uas,vng.2,hp⟩,veqx,veqf,veqw,by
+      intro h0
+      have hd1 := CompleteAdd.decodePoint_of_finite h0
+      have hd2 := CompleteAdd.decodePoint_of_finite (veqf.trans h0)
+      rw [hd1, hd2, vpd] at vnd
+      simpa [GLVBuildTable.negGP] using vnd⟩,uf,hvp_v,hvp_d⟩,
+    ⟨⟨⟨⟨up,wpg.1.1,uf,wpg.1.2⟩,uas,wpg.2,hp⟩,⟨⟨up,wng.1.1,uf,wng.1.2⟩,uas,wng.2,hp⟩,weqx,weqf,weqw,by
+      intro h0
+      have hd1 := CompleteAdd.decodePoint_of_finite h0
+      have hd2 := CompleteAdd.decodePoint_of_finite (weqf.trans h0)
+      rw [hd1, hd2, wpd] at wnd
+      simpa [GLVBuildTable.negGP] using wnd⟩,uf,hvp_v,hvp_d⟩,
+    ⟨⟨⟨⟨um,vpg.1.1,mf,vpg.1.2⟩,mas,vpg.2,hm⟩,⟨⟨um,vng.1.1,mf,vng.1.2⟩,mas,vng.2,hm⟩,veqx,veqf,veqw,by
+      intro h0
+      have hd1 := CompleteAdd.decodePoint_of_finite h0
+      have hd2 := CompleteAdd.decodePoint_of_finite (veqf.trans h0)
+      rw [hd1, hd2, vpd] at vnd
+      simpa [GLVBuildTable.negGP] using vnd⟩,mf,hvm_v,hvm_d⟩,
+    ⟨⟨⟨⟨um,wpg.1.1,mf,wpg.1.2⟩,mas,wpg.2,hm⟩,⟨⟨um,wng.1.1,mf,wng.1.2⟩,mas,wng.2,hm⟩,weqx,weqf,weqw,by
+      intro h0
+      have hd1 := CompleteAdd.decodePoint_of_finite h0
+      have hd2 := CompleteAdd.decodePoint_of_finite (weqf.trans h0)
+      rw [hd1, hd2, wpd] at wnd
+      simpa [GLVBuildTable.negGP] using wnd⟩,mf,hvm_v,hvm_d⟩⟩,?_⟩
   intro p0 p1 p2 p3 ⟨h15,h3⟩ ⟨h7,h11⟩ ⟨h13,h1⟩ ⟨h5,h9⟩
   refine ⟨?_,(h1.2.2 eum vnx),(h3.2.2 eup vnx),(h5.2.2 eum wpx),(h7.2.2 eup wpx),(h9.2.2 eum wnx),(h11.2.2 eup wnx),(h13.2.2 eum vpx),(h15.2.2 eup vpx)⟩
   intro j
@@ -225,14 +245,14 @@ private lemma evNeg (e : Environment K) (v : Var TableFreeSign.Out K) : Provable
 private lemma evNY (e : Environment K) (v : Var TableFreeSwap.Pt K) : Vector.map (Expression.eval e) v.negY=(ProvableStruct.eval e v).negY := by cases v;simp only [circuit_norm]
 private lemma l1 (i : Var TableFreeSetup.Inputs K) : TableFreeSetup.circuit.localLength i=57 := rfl
 private lemma l2 (p : Var TableFreeSwap.Pt K) : TableFreeSign.circuit.localLength p=32 := rfl
-private lemma l3 (i : Var TableFreePairEntry.Inputs K) : TableFreePairEntry.circuit.localLength i=1659 := TableFreePairEntry.len i
+private lemma l3 (i : Var TableFreePairEntry.Inputs K) : TableFreePairEntry.circuit.localLength i=1657 := TableFreePairEntry.len i
 attribute [local irreducible] TableFreeSetup.circuit TableFreeSign.circuit TableFreePairEntry.circuit
 section
 variable (setupC : FormalCircuit K TableFreeSetup.Inputs TableFreeSetup.Out)
     (signC : FormalCircuit K TableFreeSwap.Pt TableFreeSign.Out)
     (pairC : FormalCircuit K TableFreePairEntry.Inputs TableFreePairEntry.Out)
 variable (a1 : setupC.Assumptions=fun _=>True) (s1 : setupC.Spec=fun i o=>o=TableFreeSetup.value i) (n1 : setupC.channelsWithRequirements=[]) (a2 : signC.Assumptions=TableFreeSign.A) (s2 : signC.Spec=TableFreeSign.S) (n2 : signC.channelsWithRequirements=[]) (a3 : pairC.Assumptions=TableFreePairEntry.A) (s3 : pairC.Spec=TableFreePairEntry.S) (n3 : pairC.channelsWithRequirements=[])
-variable (l1 : ∀ i,setupC.localLength i=57) (l2 : ∀ i,signC.localLength i=32) (l3 : ∀ i,pairC.localLength i=1659)
+variable (l1 : ∀ i,setupC.localLength i=57) (l2 : ∀ i,signC.localLength i=32) (l3 : ∀ i,pairC.localLength i=1657)
 variable [el : ElaboratedCircuit K Inputs Out (program setupC signC pairC)]
 include a1 s1 in
 private lemma readSetup (e : Environment K) (p : Var TableFreeSwap.Pt K) (n : ℕ) (h : FH setupC (si p) e n) :

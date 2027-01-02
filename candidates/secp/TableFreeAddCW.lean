@@ -71,7 +71,7 @@ private lemma cw_part2 (i : Var Inputs K) (n0 : ℕ) (t : Expression K)
     (hd : ∀ (k : ℕ) (e e' : ProverEnvironment K), n0≤k → e.AgreesBelow k e' → eval e d=eval e' d)
     (hd2 : ∀ (k : ℕ) (e e' : ProverEnvironment K), n0≤k → e.AgreesBelow k e' → eval e d2=eval e' d2) :
     Runs i n0 (do
-      let c2 ← subcircuit CancelLow.circuit (TableFreeAdd.ci (in2 i) t)
+      let c2 := t - c1
       let mh2 ← subcircuit TableFreeModeHalf.circuit (TableFreeAdd.modeHalf (in2 i) t)
       let v2 ← TableFreeVirtual.circuit (TableFreeAdd.points (in2 i))
       assertion TableFreeCheck.circuit (TableFreeAdd.checkE (in2 i) ⟨d,d2,mh2.n,mh2.nn⟩ v2)
@@ -79,8 +79,7 @@ private lemma cw_part2 (i : Var Inputs K) (n0 : ℕ) (t : Expression K)
       let y2 ← subcircuit (Mux.circuit (M:=Emu)) (TableFreeAdd.yi (in2 i) v2)
       let l2 ← subcircuit (Mux.circuit (M:=Emu)) (TableFreeAdd.li (in2 i) c2 v2)
       return (⟨⟨⟨x1,y1,c1⟩,l1⟩,⟨⟨x2,y2,c2⟩,l2⟩,o1b0,v2.yb0⟩ : Var Out K)) := by
-  refine bind (call _ CancelLow.computableWitnesses _ _ _ ?_)
-    (bind (call _ TableFreeModeHalf.cw _ _ _ ?_)
+  refine bind (call _ TableFreeModeHalf.cw _ _ _ ?_)
     (bind (gen _ TableFreeVirtual.cw _ _ _ ?_)
     (bind (ass _ TableFreeCheck.cw _ _ _ ?_)
     (bind (call _ Mux.computableWitnesses _ _ _ ?_)
@@ -117,7 +116,7 @@ private lemma cw_part1 (i : Var Inputs K) (n0 : ℕ) (t : Expression K)
       let x1 ← subcircuit (Mux.circuit (M:=Emu)) (TableFreeAdd.xi (in1 i) c1 v1)
       let y1 ← subcircuit (Mux.circuit (M:=Emu)) (TableFreeAdd.yi (in1 i) v1)
       let l1 ← subcircuit (Mux.circuit (M:=Emu)) (TableFreeAdd.li (in1 i) c1 v1)
-      let c2 ← subcircuit CancelLow.circuit (TableFreeAdd.ci (in2 i) t)
+      let c2 := t - c1
       let mh2 ← subcircuit TableFreeModeHalf.circuit (TableFreeAdd.modeHalf (in2 i) t)
       let v2 ← TableFreeVirtual.circuit (TableFreeAdd.points (in2 i))
       assertion TableFreeCheck.circuit (TableFreeAdd.checkE (in2 i) ⟨d,d2,mh2.n,mh2.nn⟩ v2)
@@ -125,8 +124,7 @@ private lemma cw_part1 (i : Var Inputs K) (n0 : ℕ) (t : Expression K)
       let y2 ← subcircuit (Mux.circuit (M:=Emu)) (TableFreeAdd.yi (in2 i) v2)
       let l2 ← subcircuit (Mux.circuit (M:=Emu)) (TableFreeAdd.li (in2 i) c2 v2)
       return (⟨⟨⟨x1,y1,c1⟩,l1⟩,⟨⟨x2,y2,c2⟩,l2⟩,v1.yb0,v2.yb0⟩ : Var Out K)) := by
-  refine bind (call _ CancelLow.computableWitnesses _ _ _ ?_)
-    (bind (call _ TableFreeModeHalf.cw _ _ _ ?_)
+  refine bind (call _ TableFreeModeHalf.cw _ _ _ ?_)
     (bind (gen _ TableFreeVirtual.cw _ _ _ ?_)
     (bind (ass _ TableFreeCheck.cw _ _ _ ?_)
     (bind (call _ Mux.computableWitnesses _ _ _ ?_)
@@ -179,18 +177,18 @@ lemma evO1B0 (e : ProverEnvironment K) (v : Var Out K) : eval e v.o1b0=(eval e v
   rcases v with ⟨⟨_,_⟩,⟨_,_⟩,_,_⟩;simp only [circuit_norm]
 lemma evO2B0 (e : ProverEnvironment K) (v : Var Out K) : eval e v.o2b0=(eval e v).o2b0 := by
   rcases v with ⟨⟨_,_⟩,⟨_,_⟩,_,_⟩;simp only [circuit_norm]
-lemma stable (i : Var Inputs K) (n : ℕ) {k : ℕ} {e e' : ProverEnvironment K} (ha : e.AgreesBelow k e') (hk : n+1629≤k) : eval e (circuit.output i n)=eval e' (circuit.output i n) := by
+lemma stable (i : Var Inputs K) (n : ℕ) {k : ℕ} {e e' : ProverEnvironment K} (ha : e.AgreesBelow k e') (hk : n+1627≤k) : eval e (circuit.output i n)=eval e' (circuit.output i n) := by
   rw [out]
   have evYb0 : ∀ (env : ProverEnvironment K) (v : Var TableFreeVirtual.Out K), eval env v.yb0 = (eval env v).yb0 := by
     intro env v; cases v; simp only [circuit_norm]
   have hv1 : eval e (TableFreeVirtual.circuit.output (TableFreeAdd.points (in1 i)) (n+76)).yb0 =
       eval e' (TableFreeVirtual.circuit.output (TableFreeAdd.points (in1 i)) (n+76)).yb0 := by
     rw [evYb0, evYb0]; exact congrArg (fun x => x.yb0) (TableFreeVirtual.stable _ (n+76) ha (by omega))
-  have hv2 : eval e (TableFreeVirtual.circuit.output (TableFreeAdd.points (in2 i)) (n+871)).yb0 =
-      eval e' (TableFreeVirtual.circuit.output (TableFreeAdd.points (in2 i)) (n+871)).yb0 := by
-    rw [evYb0, evYb0]; exact congrArg (fun x => x.yb0) (TableFreeVirtual.stable _ (n+871) ha (by omega))
+  have hv2 : eval e (TableFreeVirtual.circuit.output (TableFreeAdd.points (in2 i)) (n+869)).yb0 =
+      eval e' (TableFreeVirtual.circuit.output (TableFreeAdd.points (in2 i)) (n+869)).yb0 := by
+    rw [evYb0, evYb0]; exact congrArg (fun x => x.yb0) (TableFreeVirtual.stable _ (n+869) ha (by omega))
   simp only [at1_,at2_,circuit_norm,FlaggedPoint.mk.injEq,TableFreeAdd.Out.mk.injEq,Out.mk.injEq] at hv1 hv2 ⊢
-  refine ⟨⟨⟨?_,?_,ha _ (by omega)⟩,?_⟩,⟨⟨?_,?_,ha _ (by omega)⟩,?_⟩,hv1,hv2⟩ <;> ext j hj <;> simp only [Vector.getElem_map,Vector.getElem_mapRange,Expression.eval] <;> apply ha <;> change j<4 at hj <;> omega
+  refine ⟨⟨⟨?_,?_,ha _ (by omega)⟩,?_⟩,⟨⟨?_,?_,by simp only [Expression.eval]; rw [ha _ (by omega), ha _ (by omega)]⟩,?_⟩,hv1,hv2⟩ <;> ext j hj <;> simp only [Vector.getElem_map,Vector.getElem_mapRange,Expression.eval] <;> apply ha <;> change j<4 at hj <;> omega
 end TableFreePairAdd
 
 namespace TableFreeCanon
@@ -293,16 +291,16 @@ end TableFreeCanonNoXBitsMux
 namespace TableFreePairEntry
 open Challenge.CostR1CS Cost Challenge.WitgenIR
 lemma out (i : Var Inputs K) (n : ℕ) :
-    circuit.output i n=⟨⟨(TableFreeCanonNoXBitsMux.circuit.output ⟨(TableFreePairAdd.circuit.output i.base n).o1.P,(TableFreePairAdd.circuit.output i.base n).o1b0,i.base.q1.point.isInf,i.pNegY⟩ (n+1629)).pos,
-      (TableFreeCanonNoXBitsMux.circuit.output ⟨(TableFreePairAdd.circuit.output i.base n).o1.P,(TableFreePairAdd.circuit.output i.base n).o1b0,i.base.q1.point.isInf,i.pNegY⟩ (n+1629)).neg,
+    circuit.output i n=⟨⟨(TableFreeCanonNoXBitsMux.circuit.output ⟨(TableFreePairAdd.circuit.output i.base n).o1.P,(TableFreePairAdd.circuit.output i.base n).o1b0,i.base.q1.point.isInf,i.pNegY⟩ (n+1627)).pos,
+      (TableFreeCanonNoXBitsMux.circuit.output ⟨(TableFreePairAdd.circuit.output i.base n).o1.P,(TableFreePairAdd.circuit.output i.base n).o1b0,i.base.q1.point.isInf,i.pNegY⟩ (n+1627)).neg,
       (TableFreePairAdd.circuit.output i.base n).o1.lo⟩,
-      ⟨(TableFreeCanonNoXBitsMux.circuit.output ⟨(TableFreePairAdd.circuit.output i.base n).o2.P,(TableFreePairAdd.circuit.output i.base n).o2b0,i.base.q2.point.isInf,i.pNegY⟩ (n+1644)).pos,
-      (TableFreeCanonNoXBitsMux.circuit.output ⟨(TableFreePairAdd.circuit.output i.base n).o2.P,(TableFreePairAdd.circuit.output i.base n).o2b0,i.base.q2.point.isInf,i.pNegY⟩ (n+1644)).neg,
+      ⟨(TableFreeCanonNoXBitsMux.circuit.output ⟨(TableFreePairAdd.circuit.output i.base n).o2.P,(TableFreePairAdd.circuit.output i.base n).o2b0,i.base.q2.point.isInf,i.pNegY⟩ (n+1642)).pos,
+      (TableFreeCanonNoXBitsMux.circuit.output ⟨(TableFreePairAdd.circuit.output i.base n).o2.P,(TableFreePairAdd.circuit.output i.base n).o2b0,i.base.q2.point.isInf,i.pNegY⟩ (n+1642)).neg,
       (TableFreePairAdd.circuit.output i.base n).o2.lo⟩⟩ := by
   change elaborated.output i n=_;rw [←elaborated.output_eq]
   simp only [main,circuit_norm,TableFreePairAdd.len,show ∀ (x : Var TableFreeCanonNoXBitsMux.Inputs K), TableFreeCanonNoXBitsMux.circuit.localLength x=15 from fun _=>rfl,Nat.add_assoc,Nat.reduceAdd]
-lemma cost (i : Var Inputs K) : CostIs (main i) ⟨1659,1670⟩ := by
-  unfold main;change CostIs _ ((⟨1629,1640⟩:Count)+(⟨15,15⟩+(⟨15,15⟩+Count.zero)))
+lemma cost (i : Var Inputs K) : CostIs (main i) ⟨1657,1668⟩ := by
+  unfold main;change CostIs _ ((⟨1627,1638⟩:Count)+(⟨15,15⟩+(⟨15,15⟩+Count.zero)))
   exact CostIs.bind (CostIs.subcircuit (circuit:=TableFreePairAdd.circuit) (TableFreePairAdd.cost _)) fun _=>
     CostIs.bind (CostIs.subcircuit (circuit:=TableFreeCanonNoXBitsMux.circuit) (TableFreeCanonNoXBitsMux.cost _)) fun _=>
     CostIs.bind (CostIs.subcircuit (circuit:=TableFreeCanonNoXBitsMux.circuit) (TableFreeCanonNoXBitsMux.cost _)) fun _=>CostIs.pure _
@@ -360,20 +358,20 @@ lemma cw : circuit.ComputableWitnesses := by
       exact (mkEq _ _ _ _).2 ⟨hP,hb0,hq,hpn⟩))
     (pure_ _ _ _)))
 end
-lemma aff1 (i : Var Inputs K) (n : ℕ) : AffineFP (circuit.output i n).r1.pos ∧ AffineFP (circuit.output i n).r1.neg := by rw [out];exact TableFreeCanonNoXBitsMux.aff ⟨(TableFreePairAdd.circuit.output i.base n).o1.P,(TableFreePairAdd.circuit.output i.base n).o1b0,i.base.q1.point.isInf,i.pNegY⟩ (n+1629) (TableFreePairAdd.aff1 i.base n)
-lemma aff2 (i : Var Inputs K) (n : ℕ) : AffineFP (circuit.output i n).r2.pos ∧ AffineFP (circuit.output i n).r2.neg := by rw [out];exact TableFreeCanonNoXBitsMux.aff ⟨(TableFreePairAdd.circuit.output i.base n).o2.P,(TableFreePairAdd.circuit.output i.base n).o2b0,i.base.q2.point.isInf,i.pNegY⟩ (n+1644) (TableFreePairAdd.aff2 i.base n)
+lemma aff1 (i : Var Inputs K) (n : ℕ) : AffineFP (circuit.output i n).r1.pos ∧ AffineFP (circuit.output i n).r1.neg := by rw [out];exact TableFreeCanonNoXBitsMux.aff ⟨(TableFreePairAdd.circuit.output i.base n).o1.P,(TableFreePairAdd.circuit.output i.base n).o1b0,i.base.q1.point.isInf,i.pNegY⟩ (n+1627) (TableFreePairAdd.aff1 i.base n)
+lemma aff2 (i : Var Inputs K) (n : ℕ) : AffineFP (circuit.output i n).r2.pos ∧ AffineFP (circuit.output i n).r2.neg := by rw [out];exact TableFreeCanonNoXBitsMux.aff ⟨(TableFreePairAdd.circuit.output i.base n).o2.P,(TableFreePairAdd.circuit.output i.base n).o2b0,i.base.q2.point.isInf,i.pNegY⟩ (n+1642) (TableFreePairAdd.aff2 i.base n)
 lemma affLo1 (i : Var Inputs K) (n : ℕ) : AffineW (circuit.output i n).r1.lo := by rw [out];exact TableFreePairAdd.affLo1 _ _
 lemma affLo2 (i : Var Inputs K) (n : ℕ) : AffineW (circuit.output i n).r2.lo := by rw [out];exact TableFreePairAdd.affLo2 _ _
 lemma evMk (e : ProverEnvironment K) (a b : TableFreeEntry.Out (Expression K)) : eval e (⟨a,b⟩ : Var Out K)=⟨eval e a,eval e b⟩ := by
   simp only [circuit_norm]
-lemma stable (i : Var Inputs K) (n : ℕ) {k : ℕ} {e e' : ProverEnvironment K} (he : e.AgreesBelow k e') (hk : n+1659≤k) :
+lemma stable (i : Var Inputs K) (n : ℕ) {k : ℕ} {e e' : ProverEnvironment K} (he : e.AgreesBelow k e') (hk : n+1657≤k) :
     eval e (circuit.output i n)=eval e' (circuit.output i n) := by
   rw [out]
   have ha:=TableFreePairAdd.stable i.base n he (by omega)
   have hl1 : eval e (TableFreePairAdd.circuit.output i.base n).o1.lo=eval e' (TableFreePairAdd.circuit.output i.base n).o1.lo := by rw [TableFreePairAdd.evO1L,TableFreePairAdd.evO1L,ha]
   have hl2 : eval e (TableFreePairAdd.circuit.output i.base n).o2.lo=eval e' (TableFreePairAdd.circuit.output i.base n).o2.lo := by rw [TableFreePairAdd.evO2L,TableFreePairAdd.evO2L,ha]
-  have hc1:=TableFreeCanonNoXBitsMux.stable ⟨(TableFreePairAdd.circuit.output i.base n).o1.P,(TableFreePairAdd.circuit.output i.base n).o1b0,i.base.q1.point.isInf,i.pNegY⟩ (n+1629) (by change eval e (TableFreePairAdd.circuit.output i.base n).o1.P = eval e' (TableFreePairAdd.circuit.output i.base n).o1.P; rw [TableFreePairAdd.evO1P,TableFreePairAdd.evO1P,ha]) he (by omega)
-  have hc2:=TableFreeCanonNoXBitsMux.stable ⟨(TableFreePairAdd.circuit.output i.base n).o2.P,(TableFreePairAdd.circuit.output i.base n).o2b0,i.base.q2.point.isInf,i.pNegY⟩ (n+1644) (by change eval e (TableFreePairAdd.circuit.output i.base n).o2.P = eval e' (TableFreePairAdd.circuit.output i.base n).o2.P; rw [TableFreePairAdd.evO2P,TableFreePairAdd.evO2P,ha]) he (by omega)
+  have hc1:=TableFreeCanonNoXBitsMux.stable ⟨(TableFreePairAdd.circuit.output i.base n).o1.P,(TableFreePairAdd.circuit.output i.base n).o1b0,i.base.q1.point.isInf,i.pNegY⟩ (n+1627) (by change eval e (TableFreePairAdd.circuit.output i.base n).o1.P = eval e' (TableFreePairAdd.circuit.output i.base n).o1.P; rw [TableFreePairAdd.evO1P,TableFreePairAdd.evO1P,ha]) he (by omega)
+  have hc2:=TableFreeCanonNoXBitsMux.stable ⟨(TableFreePairAdd.circuit.output i.base n).o2.P,(TableFreePairAdd.circuit.output i.base n).o2b0,i.base.q2.point.isInf,i.pNegY⟩ (n+1642) (by change eval e (TableFreePairAdd.circuit.output i.base n).o2.P = eval e' (TableFreePairAdd.circuit.output i.base n).o2.P; rw [TableFreePairAdd.evO2P,TableFreePairAdd.evO2P,ha]) he (by omega)
   rw [evMk,evMk]
   congr 1
   · rw [TableFreeEntry.evMk,TableFreeEntry.evMk,TableFreeEntry.evPos,TableFreeEntry.evPos,TableFreeEntry.evNeg,TableFreeEntry.evNeg,hc1,hl1]
