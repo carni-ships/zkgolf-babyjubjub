@@ -97,6 +97,8 @@ jobs:
     needs: detect
     if: needs.detect.outputs.has_work == 'true'
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     timeout-minutes: 45
     strategy:
       fail-fast: false
@@ -183,8 +185,31 @@ jobs:
       - name: Build ${{ matrix.root_module }} in Lean v4.33.1
         working-directory: /tmp/zk-golf-challenges/
         run: |
+          set -o pipefail
           lake env lean -v
-          lake build "${{ matrix.root_module }}"
+          lake build "${{ matrix.root_module }}" 2>&1 | tee /tmp/build.log
+
+      - name: Publish ci-log (${{ matrix.name }})
+        if: always()
+        run: |
+          mkdir -p /tmp/ci-out
+          if [ -f /tmp/build.log ]; then
+            grep -iE "error:|timeout|FAILED|unsolved goals|Unknown identifier" /tmp/build.log | tail -n 80 > /tmp/ci-out/error.txt || true
+            if [ ! -s /tmp/ci-out/error.txt ]; then
+              tail -n 40 /tmp/build.log > /tmp/ci-out/error.txt
+            fi
+          else
+            echo "No build.log produced (status=${{ job.status }})" > /tmp/ci-out/error.txt
+          fi
+          echo "track=${{ matrix.name }} sha=${{ github.sha }} status=${{ job.status }} run=${{ github.run_id }}" > /tmp/ci-out/meta.txt
+          cd /tmp/ci-out
+          git init -b "ci-log-${{ matrix.name }}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add error.txt meta.txt
+          git commit -m "ci-log: ${{ matrix.name }} (${{ job.status }}) [skip ci]"
+          git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
+          git push --force origin "HEAD:refs/heads/ci-log-${{ matrix.name }}"
 
       - name: Save passing submission metadata
         if: matrix.submit == true
