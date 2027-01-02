@@ -470,6 +470,8 @@ theorem eval_selectedAddLamFirstHintIR (u1 : Word 254) (flags : Word 8) (sign : 
   rw [selectedAddLamFirstHintIR, sealIR_eq]
   exact (computesV_selectedAddLamFirstHintProgram u1 flags sign rows h).toIR env
 
+attribute [local irreducible] Solution.BabyJubJubScalarMulGF2.DoubleYHint.rawDigits
+  Solution.BabyJubJubScalarMulGF2.DoubleYHint.rawPair in
 set_option maxHeartbeats 6000000 in
 theorem eval_selectedAddLamFirstHintIR_agrees_pointwise (u1 u2 v2 : Word 254)
     (flags : Word 8) (sign : Expression K) (rows : Vector (MontWire × MontWire) 8)
@@ -506,13 +508,11 @@ theorem eval_selectedAddLamFirstHintIR_read_invariant {n : ℕ} (u1 : Word 254)
   have h1 := wordVal_congr u1 (fun i hi => hu1 i hi env env' hag)
   have h2 : Solution.BabyJubJubScalarMulGF2.DoubleYHint.rawDigits h env =
       Solution.BabyJubJubScalarMulGF2.DoubleYHint.rawDigits h env' := by
-    have hp := Solution.BabyJubJubScalarMulGF2.DoubleYHint.rawPair_congr h
-      (fun i hi => hh.1 i hi env env' hag)
-      (fun i hi => hh.2.1 i hi env env' hag)
-      (fun i hi => hh.2.2.1 i hi env env' hag)
-      (fun i hi => hh.2.2.2 i hi env env' hag)
-    rw [Solution.BabyJubJubScalarMulGF2.DoubleYHint.rawDigits,
-        Solution.BabyJubJubScalarMulGF2.DoubleYHint.rawDigits, hp]
+    simp only [Solution.BabyJubJubScalarMulGF2.DoubleYHint.rawDigits,
+      wordVal_congr h.lam (fun i hi => hh.1 i hi env env' hag),
+      wordVal_congr h.x (fun i hi => hh.2.1 i hi env env' hag),
+      wordVal_congr h.x2 (fun i hi => hh.2.2.1 i hi env env' hag),
+      wordVal_congr h.y (fun i hi => hh.2.2.2 i hi env env' hag)]
   have h4 := selectedDigitValues_read_invariant flags sign rows 0 hf hs hr env env' hag
   have h5 := selectedDigitValues_read_invariant flags sign rows 254 hf hs hr env env' hag
   simp only [selectedAddLamHintValue, h1, h2, h4, h5]
