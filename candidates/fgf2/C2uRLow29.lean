@@ -44,7 +44,7 @@ theorem trunc29_pad29 (w : Word 29) : truncPow2 h29_le (pad29 w) = w := by
   apply Vector.ext
   intro i hi
   simp only [truncPow2, GF2RnsOps.sliceWord, pad29, Vector.getElem_ofFn, zero_add]
-  have hi' : i < pow2W := by omega
+  have hi' : i < pow2W := Nat.lt_of_lt_of_le hi h29_le
   simp only [Vector.getElem?_eq_getElem, hi', ↓reduceDIte, Option.getD_some, dif_pos hi]
 
 /-- Multiply by constant `c` computing the `p2` limb only modulo `2 ^ 29` (saves `22 A / 22 C` for `q - v4Nat`). -/
@@ -135,8 +135,8 @@ theorem rnsMulConstLow29_complete (env : ProverEnvironment K) (c : ℕ) {a : Rns
       ((wordVal_truncPow2_mod env.toEnvironment h29_le a.p2 ha.1).mul_left (c : ℤ))),
     hpairs, hferms⟩
 
-/-- Soundness wrapper for `rnsAssertQuadLinZeroP2 (pw := 29)` with a single `Low29Represents` linear operand. -/
 set_option maxHeartbeats 800000 in
+/-- Soundness wrapper for `rnsAssertQuadLinZeroP2 (pw := 29)` with a single `Low29Represents` linear operand. -/
 theorem assertEdYLow29_sound (env : Environment K)
     (yR vR c2uR kYR : RnsVal) (qConst : ℕ) (vy vv vc vk : ℤ)
     (hy : RnsRepresents env yR vy) (hv : RnsRepresents env vR vv)
@@ -154,7 +154,7 @@ theorem assertEdYLow29_sound (env : Environment K)
   refine soundJudge.bind (assertFermVecQuadLinZero_sound env fermWs_pos (.mul yR vR).toFerm [c2uR.ferms] [] kYR.ferms qConst 0
     (vy * vv) vk [vc] [] ⟨_, _, hy.2.2, hv.2.2, rfl⟩ (.cons hc.2.2 .nil) .nil hk.2.2) fun _ hferm => ?_
   have hp2' : vy * vv + vc - (qConst : ℤ) * vk ≡ 0 [ZMOD (modVal .pow2 29 : ℤ)] := by
-    have h1 := ((hqr.add (by simpa [listWordSum] using hc.1)).add
+    have h1 := ((hqr.add (by simpa only [listWordSum, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero] using hc.1)).add
       ((listWordSum_nafPow2Rows env (negModConst .pow2 29 qConst) (truncPow2 h29_le kYR.p2)).trans
         ((negModConst_mod .pow2 h29_pos qConst).mul (wordVal_truncPow2_mod env h29_le _ hk.1)))).sub_right
       (nafPow2Bias 29 (negModConst .pow2 29 qConst))
@@ -176,8 +176,8 @@ theorem assertEdYLow29_sound (env : Environment K)
     habs
   exact soundJudge.pure () hzero
 
-/-- Completeness wrapper for `rnsAssertQuadLinZeroP2 (pw := 29)` with a single `Low29Represents` linear operand. -/
 set_option maxHeartbeats 800000 in
+/-- Completeness wrapper for `rnsAssertQuadLinZeroP2 (pw := 29)` with a single `Low29Represents` linear operand. -/
 theorem assertEdYLow29_complete (env : ProverEnvironment K)
     (yR vR c2uR kYR : RnsVal) (qConst : ℕ) (vy vv vc vk : ℤ)
     (hy : RnsRepresents env.toEnvironment yR vy) (hv : RnsRepresents env.toEnvironment vR vv)
@@ -191,7 +191,7 @@ theorem assertEdYLow29_complete (env : ProverEnvironment K)
     h.trans ((wordVal_truncPow2_mod E h29_le yR.p2 hy.1).mul (wordVal_truncPow2_mod E h29_le vR.p2 hv.1)))
     fun qrows hqr => ?_
   refine completeJudge.bind (assertZeroModRows_complete .pow2 env h29_pos _ _ (by
-    have h1 := ((hqr.add (by simpa [listWordSum] using hc.1)).add
+    have h1 := ((hqr.add (by simpa only [listWordSum, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero] using hc.1)).add
       ((listWordSum_nafPow2Rows E (negModConst .pow2 29 qConst) (truncPow2 h29_le kYR.p2)).trans
         ((negModConst_mod .pow2 h29_pos qConst).mul (wordVal_truncPow2_mod E h29_le _ hk.1)))).sub_right
       (nafPow2Bias 29 (negModConst .pow2 29 qConst))
