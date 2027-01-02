@@ -1,0 +1,3 @@
+  The `ring` tactic failed to close the goal. Use `ring_nf` to obtain a normal form.
+  The `ring` tactic failed to close the goal. Use `ring_nf` to obtain a normal form.
+  The `ring` tactic failed to close the goal. Use `ring_nf` to obtain a normal form.
