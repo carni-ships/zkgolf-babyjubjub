@@ -41,9 +41,11 @@ theorem reads_pad29 {n : ℕ} {w : Word 29} (hw : ReadsW n w) : ReadsW n (pad29 
   · exact Reads.const n 0
 
 theorem trunc29_pad29 (w : Word 29) : truncPow2 h29_le (pad29 w) = w := by
-  ext i hi
-  change (pad29 w)[i]'(lt_of_lt_of_le hi h29_le) = w[i]'hi
-  simp only [pad29, Vector.getElem_ofFn, dif_pos hi]
+  apply Vector.ext
+  intro i hi
+  simp only [truncPow2, GF2RnsOps.sliceWord, pad29, Vector.getElem_ofFn, zero_add]
+  have hi' : i < pow2W := by omega
+  simp only [Vector.getElem?_eq_getElem, hi', ↓reduceDIte, Option.getD_some, dif_pos hi]
 
 /-- Multiply by constant `c` computing the `p2` limb only modulo `2 ^ 29` (saves `22 A / 22 C` for `q - v4Nat`). -/
 def rnsMulConstLow29 (c : ℕ) (a : RnsVal) : Circuit K RnsVal := do
@@ -103,6 +105,7 @@ theorem rnsMulConstLow29_safe {n : ℕ} (c : ℕ) {a : RnsVal} (ha : RnsReads n 
      pairReads_mono (le_trans hm3 hm4) hpairs,
      fermReads_mono hm4 hferms⟩
 
+set_option maxHeartbeats 800000 in
 theorem rnsMulConstLow29_sound (env : Environment K) (c : ℕ) {a : RnsVal} {va : ℤ}
     (ha : RnsRepresents env a va) :
     soundJudge env (rnsMulConstLow29 c a) (fun r => Low29Represents env r ((c : ℤ) * va)) :=
@@ -117,6 +120,7 @@ theorem rnsMulConstLow29_sound (env : Environment K) (c : ℕ) {a : RnsVal} {va 
       ((wordVal_truncPow2_mod env h29_le a.p2 ha.1).mul_left (c : ℤ))),
     hpairs, hferms⟩
 
+set_option maxHeartbeats 800000 in
 theorem rnsMulConstLow29_complete (env : ProverEnvironment K) (c : ℕ) {a : RnsVal} {va : ℤ}
     (ha : RnsRepresents env.toEnvironment a va) :
     completeJudge env (rnsMulConstLow29 c a) (fun r => Low29Represents env.toEnvironment r ((c : ℤ) * va)) :=
