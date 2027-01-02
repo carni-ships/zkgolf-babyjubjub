@@ -322,6 +322,7 @@ theorem doubleRetained_complete (env : ProverEnvironment K) (P : Point) (m : Mon
         y = ((DoubleYHint.rawPair r.2.1 env).1 : ℤ) + (q : ℤ)*(((DoubleYHint.rawPair r.2.1 env).2 : ℤ)-2^254) ∧
         |y| ≤ (q : ℤ)^2 + q) :=
   by
+  unfold doubleRetained
   let isV0 : Wire := 0
   let outInf : Wire := 0
   have hvword : wordVal env.toEnvironment m.2.1 ≠ 0 := by

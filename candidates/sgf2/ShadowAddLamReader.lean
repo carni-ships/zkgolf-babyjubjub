@@ -373,12 +373,8 @@ def selectedAddLamHintValue (u1 : Word 254) (flags : Word 8) (sign : Expression 
 
 private theorem rawDigits_take8_len_sel (h : Solution.BabyJubJubScalarMulGF2.DoubleYHint.Hint)
     (e : ProverEnvironment K) :
-    ((Solution.BabyJubJubScalarMulGF2.DoubleYHint.rawDigits h e).2.take 8).length = 8 := by
-  have hq8 := Solution.BabyJubJubScalarMulGF2.DoubleYHint.ofNat_spec
-    (by decide : q < Solution.BabyJubJubScalarMulGF2.DoubleYHint.base ^ 8)
-  simp only [Solution.BabyJubJubScalarMulGF2.DoubleYHint.rawDigits, List.length_take,
-    (divmod_rem_bounded_len (ofNat q 8) _ 16 9 512 hq8.1).2]
-  norm_num
+    ((Solution.BabyJubJubScalarMulGF2.DoubleYHint.rawDigits h e).2.take 8).length = 8 :=
+  Solution.BabyJubJubScalarMulGF2.WeierWitgenHint.rawDigits_rem_len h e
 
 set_option maxHeartbeats 600000 in
 theorem computesV_selectedAddLamFirstHintProgram (u1 : Word 254) (flags : Word 8) (sign : Expression K)
@@ -474,20 +470,21 @@ theorem eval_selectedAddLamFirstHintIR (u1 : Word 254) (flags : Word 8) (sign : 
   rw [selectedAddLamFirstHintIR, sealIR_eq]
   exact (computesV_selectedAddLamFirstHintProgram u1 flags sign rows h).toIR env
 
+set_option maxHeartbeats 6000000 in
 theorem eval_selectedAddLamFirstHintIR_agrees_pointwise (u1 u2 v2 : Word 254)
     (flags : Word 8) (sign : Expression K) (rows : Vector (MontWire × MontWire) 8)
     (h : Solution.BabyJubJubScalarMulGF2.DoubleYHint.Hint) (env : ProverEnvironment K)
     (hu : ∀ i (hi : i < 254), ((shadow508IR flags sign rows).eval env)[i] = u2[i].eval env.toEnvironment)
     (hv : ∀ i (hi : i < 254), ((shadow508IR flags sign rows).eval env)[254+i] = v2[i].eval env.toEnvironment) :
     (selectedAddLamFirstHintIR u1 flags sign rows h).eval env =
-      (Solution.BabyJubJubScalarMulGF2.FusedWholeHint.weierAddLamFirstHintIR u1 u2 v2 0 0 h).eval env := by
+      (Solution.BabyJubJubScalarMulGF2.WeierWitgenHint.weierAddLamFirstHintIR u1 u2 v2 0 0 h).eval env := by
   have hu' := selectedDigitValues_eq_wordDigits flags sign rows 0 env u2 (by omega)
     (by simpa only [Nat.zero_add] using hu)
   have hv' := selectedDigitValues_eq_wordDigits flags sign rows 254 env v2 (by omega) hv
   rw [eval_selectedAddLamFirstHintIR,
-      Solution.BabyJubJubScalarMulGF2.FusedWholeHint.eval_weierAddLamFirstHintIR]
+      Solution.BabyJubJubScalarMulGF2.WeierWitgenHint.eval_weierAddLamFirstHintIR]
   simp only [selectedAddLamHintValue, hu', hv',
-    Solution.BabyJubJubScalarMulGF2.FusedWholeHint.weierAddLamFirstHintValue,
+    Solution.BabyJubJubScalarMulGF2.WeierWitgenHint.weierAddLamFirstHintValue,
     weierAddLamRaw, selectedAddLamRaw, Expression.eval, ZMod.val_zero, if_true]
   apply pairBitsVec510_addc_lval
   · have hpair := Solution.BabyJubJubScalarMulGF2.DoubleYHint.rawPair_spec h env
@@ -507,11 +504,15 @@ theorem eval_selectedAddLamFirstHintIR_read_invariant {n : ℕ} (u1 : Word 254)
       (selectedAddLamFirstHintIR u1 flags sign rows h).eval env' := by
   rw [eval_selectedAddLamFirstHintIR, eval_selectedAddLamFirstHintIR]
   have h1 := wordVal_congr u1 (fun i hi => hu1 i hi env env' hag)
-  have h2 := Solution.BabyJubJubScalarMulGF2.DoubleYHint.rawDigits_congr h
-    (fun i hi => hh.1 i hi env env' hag)
-    (fun i hi => hh.2.1 i hi env env' hag)
-    (fun i hi => hh.2.2.1 i hi env env' hag)
-    (fun i hi => hh.2.2.2 i hi env env' hag)
+  have h2 : Solution.BabyJubJubScalarMulGF2.DoubleYHint.rawDigits h env =
+      Solution.BabyJubJubScalarMulGF2.DoubleYHint.rawDigits h env' := by
+    have hp := Solution.BabyJubJubScalarMulGF2.DoubleYHint.rawPair_congr h
+      (fun i hi => hh.1 i hi env env' hag)
+      (fun i hi => hh.2.1 i hi env env' hag)
+      (fun i hi => hh.2.2.1 i hi env env' hag)
+      (fun i hi => hh.2.2.2 i hi env env' hag)
+    rw [Solution.BabyJubJubScalarMulGF2.DoubleYHint.rawDigits,
+        Solution.BabyJubJubScalarMulGF2.DoubleYHint.rawDigits, hp]
   have h4 := selectedDigitValues_read_invariant flags sign rows 0 hf hs hr env env' hag
   have h5 := selectedDigitValues_read_invariant flags sign rows 254 hf hs hr env env' hag
   simp only [selectedAddLamHintValue, h1, h2, h4, h5]
