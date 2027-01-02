@@ -1,5 +1,10 @@
 import Solution.BabyJubJubScalarMulFixedBaseGF2.GF2MontRns
 import Solution.BabyJubJubScalarMulFixedBaseGF2.GF2RnsExtra
+import Solution.BabyJubJubScalarMulFixedBaseGF2.FixedRnsReady
+import Solution.BabyJubJubScalarMulFixedBaseGF2.P2Left30AssertionDraft
+import Solution.BabyJubJubScalarMulFixedBaseGF2.C2uRLow29
+
+/- SOURCE-ONLY CANDIDATE: prospective imports and all modified proof calls are unelaborated. -/
 
 namespace Solution.BabyJubJubScalarMulFixedBaseGF2.GF2MontFinalizeRns
 
@@ -19,6 +24,9 @@ open Solution.BabyJubJubScalarMulFixedBaseGF2.GF2RnsExtra
 open Solution.BabyJubJubScalarMulFixedBaseGF2.GF2Mont
 open Solution.BabyJubJubScalarMulFixedBaseGF2.GF2MontRns
 open Solution.BabyJubJubScalarMulFixedBaseGF2.MontCurve
+open Solution.BabyJubJubScalarMulFixedBaseGF2.FixedRnsLow30Draft
+open Solution.BabyJubJubScalarMulFixedBaseGF2.GF2P2Left30AssertionDraft
+open Solution.BabyJubJubScalarMulFixedBaseGF2.C2uRLow29
 
 attribute [local irreducible] toRns rnsSub rnsSubConst rnsMulSub rnsAssertQuadLinZero rnsAssertQuadLinZeroP2
   rnsAdd1 rnsMulConst assertLtQ witnessPair509 witnessPair514
@@ -741,10 +749,10 @@ def montToEdRnsWith (u v : Word 254) (uR vR : RnsVal) : Circuit K (Word 254 × W
   let (xOut, kX) ← witnessPair509 (edXIR u)
   let xR ← toRns xOut
   let kXR ← toRns kX
-  let wR ← rnsSubConst xR negX4Nat
+  let wR ← subtractNegX4Low30 xR
   assertLtQ xOut
   rnsAssertQuadLinZeroP2 (pw := 30) (by decide) (by simp [pow2W]) (.mul wR uR) [xR] [] kXR q ((q : ℤ) * (q : ℤ) + (negX4Nat : ℤ))
-  let c2uR ← rnsMulConst (q - v4Nat) uR
+  let c2uR ← rnsMulConstLow29 (q - v4Nat) uR
   let (yOut, kY) ← witnessPair509 (edYIR u v)
   let yR ← toRns yOut
   let kYR ← toRns kY
@@ -756,16 +764,16 @@ def montToEdRnsWith (u v : Word 254) (uR vR : RnsVal) : Circuit K (Word 254 × W
   return (xOut, yOut)
 
 def montToEdRnsCost : Count :=
-  ⟨509, 0⟩ + toRnsCost 254 + toRnsCost 255 + rnsSubConstCost + ⟨253, 254⟩ +
+  ⟨509, 0⟩ + toRnsCost 254 + toRnsCost 255 + subtractNegX4Low30Cost + ⟨253, 254⟩ +
   rnsAssertQuadLinZeroP2Cost 30 .mul 1 0 q ((q : ℤ) * (q : ℤ) + (negX4Nat : ℤ)) +
-  rnsMulConstCost (q - v4Nat) +
+  rnsMulConstLow29Cost (q - v4Nat) +
   ⟨509, 0⟩ + toRnsCost 254 + toRnsCost 255 + ⟨253, 254⟩ + ⟨1, 2⟩ + ⟨1, 3⟩ + ⟨0, 3⟩ +
   rnsAssertQuadLinZeroP2Cost 29 .mul 1 0 q 0
 
 def montToEdRnsElab : ℕ :=
-  509 + toRnsElab 254 + toRnsElab 255 + rnsSubConstElab + 253 +
+  509 + toRnsElab 254 + toRnsElab 255 + subtractNegX4Low30Elab + 253 +
   rnsAssertQuadLinZeroP2Elab 30 .mul 1 0 q ((q : ℤ) * (q : ℤ) + (negX4Nat : ℤ)) +
-  rnsMulConstElab (q - v4Nat) +
+  rnsMulConstLow29Elab (q - v4Nat) +
   509 + toRnsElab 254 + toRnsElab 255 + 253 + 1 + 1 + 0 +
   rnsAssertQuadLinZeroP2Elab 29 .mul 1 0 q 0
 
@@ -775,11 +783,11 @@ theorem montToEdRnsWith_cost (u v : Word 254) (uR vR : RnsVal) :
     (CostIs.bind (witnessPair509_cost _) fun xk =>
      CostIs.bind (toRns_cost xk.1) fun xR =>
      CostIs.bind (toRns_cost xk.2) fun kXR =>
-     CostIs.bind (rnsSubConst_cost xR negX4Nat) fun wR =>
+     CostIs.bind (subtractNegX4Low30_cost xR) fun wR =>
      CostIs.bind (assertLtQ_cost xk.1) fun _ =>
      CostIs.bind (costIs_eq (c₂ := rnsAssertQuadLinZeroP2Cost 30 .mul 1 0 q ((q : ℤ) * (q : ℤ) + (negX4Nat : ℤ)))
        (rnsAssertQuadLinZeroP2_cost (pw := 30) (by decide) (by simp [pow2W]) (.mul wR uR) [xR] [] kXR q ((q : ℤ) * (q : ℤ) + (negX4Nat : ℤ))) rfl) fun _ =>
-     CostIs.bind (rnsMulConst_cost (q - v4Nat) uR) fun c2uR =>
+     CostIs.bind (rnsMulConstLow29_cost (q - v4Nat) uR) fun c2uR =>
      CostIs.bind (witnessPair509_cost _) fun yk =>
      CostIs.bind (toRns_cost yk.1) fun yR =>
      CostIs.bind (toRns_cost yk.2) fun kYR =>
@@ -798,11 +806,11 @@ theorem montToEdRnsWith_elab (u v : Word 254) (uR vR : RnsVal) :
     (ElabSpec.bind (witnessPair509_elab _) fun xk =>
      ElabSpec.bind (toRns_elab xk.1) fun xR =>
      ElabSpec.bind (toRns_elab xk.2) fun kXR =>
-     ElabSpec.bind (rnsSubConst_elab xR negX4Nat) fun wR =>
+     ElabSpec.bind (subtractNegX4Low30_elab xR) fun wR =>
      ElabSpec.bind (assertLtQ_elab xk.1) fun _ =>
      ElabSpec.bind (ElabSpec.eq (l₂ := rnsAssertQuadLinZeroP2Elab 30 .mul 1 0 q ((q : ℤ) * (q : ℤ) + (negX4Nat : ℤ)))
        (rnsAssertQuadLinZeroP2_elab (pw := 30) (by decide) (by simp [pow2W]) (.mul wR uR) [xR] [] kXR q ((q : ℤ) * (q : ℤ) + (negX4Nat : ℤ))) rfl) fun _ =>
-     ElabSpec.bind (rnsMulConst_elab (q - v4Nat) uR) fun c2uR =>
+     ElabSpec.bind (rnsMulConstLow29_elab (q - v4Nat) uR) fun c2uR =>
      ElabSpec.bind (witnessPair509_elab _) fun yk =>
      ElabSpec.bind (toRns_elab yk.1) fun yR =>
      ElabSpec.bind (toRns_elab yk.2) fun kYR =>
@@ -822,13 +830,13 @@ theorem montToEdRnsWith_checked {aff : Prop} (u v : Word 254) (uR vR : RnsVal)
   Checked.bind (witnessPair509_checked _ (isIR_edXIR u)) fun xk hxk =>
   Checked.bind (toRns_checked (fun h => (hxk h).1)) fun xR hxR =>
   Checked.bind (toRns_checked (fun h => (hxk h).2)) fun kXR hkXR =>
-  Checked.bind (rnsSubConst_checked negX4Nat hxR) fun wR hwR =>
+  Checked.bind (FixedRnsReady.subtractNegX4Low30_checked hxR) fun wR hwR =>
   Checked.bind (assertLtQ_checked xk.1 (fun h => (hxk h).1)) fun _ _ =>
   Checked.bind (rnsAssertQuadLinZeroP2_checked (pw := 30) (by decide) (by simp [pow2W]) (.mul wR uR) [xR] [] kXR q ((q : ℤ) * (q : ℤ) + (negX4Nat : ℤ))
     (fun h => ⟨hwR h, huR h⟩)
     (fun h x hx => by simp at hx; subst hx; exact hxR h)
     (fun _ _ hx => by simp at hx) hkXR) fun _ _ =>
-  Checked.bind (rnsMulConst_checked (q - v4Nat) huR) fun c2uR hc2uR =>
+  Checked.bind (rnsMulConstLow29_checked (q - v4Nat) huR) fun c2uR hc2uR =>
   Checked.bind (witnessPair509_checked _ (isIR_edYIR u v)) fun yk hyk =>
   Checked.bind (toRns_checked (fun h => (hyk h).1)) fun yR hyR =>
   Checked.bind (toRns_checked (fun h => (hyk h).2)) fun kYR hkYR =>
@@ -849,7 +857,7 @@ theorem montToEdRnsWith_safe {m : ℕ} (u v : Word 254) (uR vR : RnsVal)
     eval_edXIR_congr u (fun i hi => (hu i hi).mono hk _ _ hag)) fun m1 hm1 xk hxk =>
   Safe.bind (toRns_safe hxk.1) fun m2 hm2 xR hxR =>
   Safe.bind (toRns_safe (readsW_mono hxk.2 hm2)) fun m3 hm3 kXR hkXR =>
-  Safe.bind (rnsSubConst_safe negX4Nat (rnsReads_mono hm3 hxR)) fun m4 hm4 wR hwR =>
+  Safe.bind (FixedRnsReady.subtractNegX4Low30_safe (rnsReads_mono hm3 hxR)) fun m4 hm4 wR hwR =>
   have h1_4 := le_trans hm2 (le_trans hm3 hm4)
   Safe.bind (assertLtQ_safe xk.1 (readsW_mono hxk.1 h1_4)) fun m5 hm5 _ _ =>
   have h1_5 := le_trans hm1 (le_trans hm2 (le_trans hm3 (le_trans hm4 hm5)))
@@ -860,7 +868,7 @@ theorem montToEdRnsWith_safe {m : ℕ} (u v : Word 254) (uR vR : RnsVal)
     (fun x hx => by simp at hx; subst hx; exact rnsReads_mono h2_5 hxR)
     (fun _ hx => by simp at hx) (rnsReads_mono h3_5 hkXR)) fun m6 hm6 _ _ =>
   have h6 := le_trans h1_5 hm6
-  Safe.bind (rnsMulConst_safe (q - v4Nat) (rnsReads_mono h6 huR)) fun m7 hm7 c2uR hc2uR =>
+  Safe.bind (rnsMulConstLow29_safe (q - v4Nat) (rnsReads_mono h6 huR)) fun m7 hm7 c2uR hc2uR =>
   have h7 := le_trans h6 hm7
   Safe.bind (witnessPair509_safe _ fun k hk _ _ hag =>
     eval_edYIR_congr u v
@@ -906,7 +914,7 @@ theorem montToEdRnsWith_sound (env : Environment K) (u v : Word 254) (uR vR : Rn
   soundJudge.bind (witnessPair509_sound env _) fun xk _ =>
   soundJudge.bind (toRns_sound env pow2W_le_254 xk.1) fun xR hxR =>
   soundJudge.bind (toRns_sound env pow2W_le_255 xk.2) fun kXR hkXR =>
-  soundJudge.bind (rnsSubConst_sound env negX4Nat negX4Nat_pair_pos negX4Nat_ferm_pos hxR) fun wR hwR =>
+  soundJudge.bind (FixedRnsReady.subtractNegX4Low30_sound env (by simp [pow2W]) negX4Nat_pair_pos negX4Nat_ferm_pos hxR (P2Semantic.constantDecomposition_of_source env)) fun wR hwR =>
   soundJudge.bind (assertLtQ_sound env xk.1) fun _ hxLt =>
   have habsX : 2 * |((wordVal env xk.1 : ℤ) - (negX4Nat : ℤ)) * (wordVal env u : ℤ) +
       ([wordVal env xk.1] : List ℤ).sum - ([] : List ℤ).sum -
@@ -920,12 +928,12 @@ theorem montToEdRnsWith_sound (env : Environment K) (u v : Word 254) (uR vR : Rn
         (wordVal env xk.1 : ℤ) + (negX4Nat : ℤ) + (q : ℤ) * (q : ℤ) - (q : ℤ) * (wordVal env xk.2 : ℤ) := by ring
     rw [hrew]
     exact h
-  soundJudge.bind (rnsAssertQuadLinZeroP2_sound env (pw := 30) (by decide) (by simp [pow2W]) (.mul wR uR) [xR] [] kXR q ((q : ℤ) * (q : ℤ) + (negX4Nat : ℤ))
-    (((wordVal env xk.1 : ℤ) - (negX4Nat : ℤ)) * (wordVal env u : ℤ)) (wordVal env xk.2 : ℤ)
+  soundJudge.bind (left30_assert_sound env (by decide) (by simp [pow2W]) wR uR [xR] [] kXR q ((q : ℤ) * (q : ℤ) + (negX4Nat : ℤ))
+    ((wordVal env xk.1 : ℤ) - (negX4Nat : ℤ)) (wordVal env u : ℤ) (wordVal env xk.2 : ℤ)
     [wordVal env xk.1] []
-    ⟨_, _, hwR, huR, rfl⟩ (List.Forall₂.cons hxR List.Forall₂.nil) List.Forall₂.nil hkXR habsX)
+    hwR huR (List.Forall₂.cons hxR List.Forall₂.nil) List.Forall₂.nil hkXR habsX)
     fun _ hxEq =>
-  soundJudge.bind (rnsMulConst_sound env (q - v4Nat) huR) fun c2uR hc2uR =>
+  soundJudge.bind (rnsMulConstLow29_sound env (q - v4Nat) huR) fun c2uR hc2uR =>
   soundJudge.bind (witnessPair509_sound env _) fun yk _ =>
   soundJudge.bind (toRns_sound env pow2W_le_254 yk.1) fun yR hyR =>
   soundJudge.bind (toRns_sound env pow2W_le_255 yk.2) fun kYR hkYR =>
@@ -938,10 +946,9 @@ theorem montToEdRnsWith_sound (env : Environment K) (u v : Word 254) (uR vR : Rn
       (q : ℤ) * (wordVal env yk.2 : ℤ) + 0| < (rnsLimitTrunc 29 : ℤ) := by
     rw [List.sum_nil, sub_zero, list_sum_one_fin, add_zero]
     exact edY_abs_bound29 hyLt hv13 hu7 hkK
-  soundJudge.bind (rnsAssertQuadLinZeroP2_sound env (pw := 29) (by decide) (by simp [pow2W]) (.mul yR vR) [c2uR] [] kYR q 0
-    ((wordVal env yk.1 : ℤ) * (wordVal env v : ℤ)) (wordVal env yk.2 : ℤ)
-    [((q - v4Nat : ℕ) : ℤ) * (wordVal env u : ℤ)] []
-    ⟨_, _, hyR, hvR, rfl⟩ (List.Forall₂.cons hc2uR List.Forall₂.nil) List.Forall₂.nil hkYR habsY)
+  soundJudge.bind (assertEdYLow29_sound env yR vR c2uR kYR q
+    (wordVal env yk.1 : ℤ) (wordVal env v : ℤ) (((q - v4Nat : ℕ) : ℤ) * (wordVal env u : ℤ)) (wordVal env yk.2 : ℤ)
+    hyR hvR hc2uR hkYR (by simpa [List.sum_nil, sub_zero, list_sum_one_fin, add_zero] using habsY))
     fun _ hyEq =>
   soundJudge.pure (xk.1, yk.1) (by
     have hfin := final_ed_coords hR
@@ -1028,7 +1035,7 @@ theorem montToEdRnsWith_complete (env : ProverEnvironment K) (u v : Word 254) (u
   have hx_lt : wordVal env.toEnvironment xk.1 < q := by rw [hxk.1]; exact hx_spec.1
   refine completeJudge.bind (toRns_complete env pow2W_le_254 xk.1) fun xR hxR => ?_
   refine completeJudge.bind (toRns_complete env pow2W_le_255 xk.2) fun kXR hkXR => ?_
-  refine completeJudge.bind (rnsSubConst_complete env negX4Nat negX4Nat_pair_pos negX4Nat_ferm_pos hxR) fun wR hwR => ?_
+  refine completeJudge.bind (FixedRnsReady.subtractNegX4Low30_complete env (by simp [pow2W]) negX4Nat_pair_pos negX4Nat_ferm_pos hxR (P2Semantic.constantDecomposition_of_source env.toEnvironment)) fun wR hwR => ?_
   have hxEqZ : ((wordVal env.toEnvironment xk.1 : ℤ) - (negX4Nat : ℤ)) * (wordVal env.toEnvironment u : ℤ) +
       (wordVal env.toEnvironment xk.1 : ℤ) - (q : ℤ) * (wordVal env.toEnvironment xk.2 : ℤ) +
       ((q : ℤ) * (q : ℤ) + (negX4Nat : ℤ)) = 0 := by
@@ -1036,13 +1043,13 @@ theorem montToEdRnsWith_complete (env : ProverEnvironment K) (u v : Word 254) (u
     rw [← hxk.1, ← hxk.2] at h
     linear_combination h
   refine completeJudge.bind (assertLtQ_complete env xk.1 hx_lt) fun _ _ => ?_
-  refine completeJudge.bind (rnsAssertQuadLinZeroP2_complete env (pw := 30) (by decide) (by simp [pow2W]) (.mul wR uR) [xR] [] kXR q ((q : ℤ) * (q : ℤ) + (negX4Nat : ℤ))
-    (((wordVal env.toEnvironment xk.1 : ℤ) - (negX4Nat : ℤ)) * (wordVal env.toEnvironment u : ℤ))
+  refine completeJudge.bind (left30_assert_complete env (by decide) (by simp [pow2W]) wR uR [xR] [] kXR q ((q : ℤ) * (q : ℤ) + (negX4Nat : ℤ))
+    ((wordVal env.toEnvironment xk.1 : ℤ) - (negX4Nat : ℤ)) (wordVal env.toEnvironment u : ℤ)
     (wordVal env.toEnvironment xk.2 : ℤ)
     [wordVal env.toEnvironment xk.1] []
-    ⟨_, _, hwR, huR, rfl⟩ (List.Forall₂.cons hxR List.Forall₂.nil) List.Forall₂.nil hkXR
+    hwR huR (List.Forall₂.cons hxR List.Forall₂.nil) List.Forall₂.nil hkXR
     (by rw [List.sum_nil, sub_zero, list_sum_one_fin]; exact hxEqZ)) fun _ _ => ?_
-  refine completeJudge.bind (rnsMulConst_complete env (q - v4Nat) huR) fun c2uR hc2uR => ?_
+  refine completeJudge.bind (rnsMulConstLow29_complete env (q - v4Nat) huR) fun c2uR hc2uR => ?_
   have hv_ne_nat : wordVal env.toEnvironment v ≠ 0 := by intro h0; apply hv_ne; rw [h0]; rfl
   have hy_spec := edYRaw_spec_rns hu hv hv_ne_nat
   refine completeJudge.bind (witnessPair509_complete env (edYIR u v)
@@ -1091,12 +1098,10 @@ theorem montToEdRnsWith_complete (env : ProverEnvironment K) (u v : Word 254) (u
   refine completeJudge.bind (guardLt13_complete env v ?_) fun _ _ => ?_
   · exact lt_trans hv (by unfold q; norm_num)
   refine completeJudge.bind (guardK_complete env yk.2 hkY_lt) fun _ _ => ?_
-  refine completeJudge.bind (rnsAssertQuadLinZeroP2_complete env (pw := 29) (by decide) (by simp [pow2W]) (.mul yR vR) [c2uR] [] kYR q 0
-    ((wordVal env.toEnvironment yk.1 : ℤ) * (wordVal env.toEnvironment v : ℤ))
-    (wordVal env.toEnvironment yk.2 : ℤ)
-    [((q - v4Nat : ℕ) : ℤ) * (wordVal env.toEnvironment u : ℤ)] []
-    ⟨_, _, hyR, hvR, rfl⟩ (List.Forall₂.cons hc2uR List.Forall₂.nil) List.Forall₂.nil hkYR
-    (by rw [List.sum_nil, sub_zero, list_sum_one_fin]; exact hyEqZ)) fun _ _ => ?_
+  refine completeJudge.bind (assertEdYLow29_complete env yR vR c2uR kYR q
+    (wordVal env.toEnvironment yk.1 : ℤ) (wordVal env.toEnvironment v : ℤ)
+    (((q - v4Nat : ℕ) : ℤ) * (wordVal env.toEnvironment u : ℤ)) (wordVal env.toEnvironment yk.2 : ℤ)
+    hyR hvR hc2uR hkYR (by simpa [add_zero] using hyEqZ)) fun _ _ => ?_
   exact completeJudge.pure (xk.1, yk.1) trivial
 
 attribute [local irreducible] montReduceYRnsRet montToEdRnsWith

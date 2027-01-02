@@ -1686,8 +1686,14 @@ theorem montStepB_complete (env : ProverEnvironment Host) (cBits : ℕ) (hc : 2 
       ((acc.SP.eval env.toEnvironment).val % 2 ^ 256) = rSl :=
     (congrArg (fun b => crt4SlopeRaw sign vxP b (((pack2 acc.y0).eval env.toEnvironment).val % 2 ^ 256) vyQU vs0u vs1u vsp) hxQ_256).trans
      (congrArg (fun c => crt4SlopeRaw sign vxP vxQ c vyQU vs0u vs1u vsp) hy0_256)
+  have hvec0 := crt4SlopeValue_eq_vec sign acc.x xQ.2 (pack2 acc.y0) (pack2 yQ.2) acc.S0 acc.S1 acc.SP env
+  have hvec : crt4SlopeValue sign acc.x xQ.2 (pack2 acc.y0) (pack2 yQ.2) acc.S0 acc.S1 acc.SP env =
+      #v[((rSl.1 % 2 ^ 254 : ℕ) : Host), ((rSl.2 % 2 ^ 132 : ℕ) : Host), (((rSl.2 / 2 ^ 132) % 2 ^ 128 : ℕ) : Host)] := by
+    rw [hvec0]
+    dsimp only []
+    rw [hraw2]
   have hsl0_val : (slW[0].eval env.toEnvironment).val = rSl.1 :=
-    crt4Slope_hsl0_val_direct hslW_val (crt4SlopeValue_eq_vec sign acc.x xQ.2 (pack2 acc.y0) (pack2 yQ.2) acc.S0 acc.S1 acc.SP env) hraw2 hlam_lt
+    crt4Slope_hsl0_val_of_eq hslW_val hvec hlam_lt
   apply completeJudge.bind (unpack4_16_complete env slW[0] (by rw [hsl0_val]; exact hlam_lt))
   intro lamPair ⟨hlam', hlam16'⟩
   let lam := lamPair.1

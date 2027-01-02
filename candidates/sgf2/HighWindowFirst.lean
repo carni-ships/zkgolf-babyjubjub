@@ -31,10 +31,10 @@ set_option maxHeartbeats 1500000
 attribute [local irreducible] NineRow.receiver fastToRns rnsSub witnessPair510
   highX3NZ weierAddLamIR weierAddLamFirstIR allocWord
 
-def circuit (xp yp u v : Word 254) (helper : Word 255)
+def circuit (xp u v : Word 254) (h : DoubleYHint.Hint)
     (xpR rawYR uR vR : RnsVal) : Circuit K ((Word 254 × RnsVal) × (Word 254 × RnsVal)) := do
   let denR ← rnsSub uR xpR
-  let (m, k) ← witnessPair510 (weierAddLamFirstIR xp yp u v 0 0 helper)
+  let (m, k) ← witnessPair510 (WeierWitgenHint.weierAddLamFirstHintIR xp u v 0 0 h)
   DeferredGuard.guard k[253] k[254] k[255] (0 : Wire)
   let mR ← fastToRns m
   let kR ← fastToRns k
@@ -47,8 +47,8 @@ def elabCount : ℕ := rnsSubElab + 510 + 1 + fastToRnsElab 254 + fastToRnsElab 
 private theorem assoc (a b c : Count) : (a+b)+c = a+(b+c) := by cases a; cases b; cases c; change Count.mk _ _ = Count.mk _ _; simp [Nat.add_assoc]
 private theorem add_zero (a : Count) : a + Count.zero = a := by cases a; rfl
 
-theorem circuit_cost (xp yp u v : Word 254) (helper : Word 255) (xpR rawYR uR vR : RnsVal) :
-    CostIs (circuit xp yp u v helper xpR rawYR uR vR) cost := by
+theorem circuit_cost (xp u v : Word 254) (h : DoubleYHint.Hint) (xpR rawYR uR vR : RnsVal) :
+    CostIs (circuit xp u v h xpR rawYR uR vR) cost := by
   unfold circuit
   refine costIs_eq (CostIs.bind (rnsSub_cost uR xpR) fun denR =>
     CostIs.bind (witnessPair510_cost _) fun mk =>
@@ -60,8 +60,8 @@ theorem circuit_cost (xp yp u v : Word 254) (helper : Word 255) (xpR rawYR uR vR
     CostIs.pure ((mk.1,mR),z)) (by simp only [cost, assoc, add_zero])
 
 
-theorem circuit_elab (xp yp u v : Word 254) (helper : Word 255) (xpR rawYR uR vR : RnsVal) :
-    ElabSpec (circuit xp yp u v helper xpR rawYR uR vR) elabCount := by
+theorem circuit_elab (xp u v : Word 254) (h : DoubleYHint.Hint) (xpR rawYR uR vR : RnsVal) :
+    ElabSpec (circuit xp u v h xpR rawYR uR vR) elabCount := by
   unfold circuit
   refine ElabSpec.eq (ElabSpec.bind (rnsSub_elab uR xpR) fun denR =>
     ElabSpec.bind (witnessPair510_elab _) fun mk =>

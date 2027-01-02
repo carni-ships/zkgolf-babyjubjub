@@ -18,8 +18,8 @@ from carni-ships' zkGolf submission f5c0e56f-a5eb-460a-8004-4627d2cf4210. -/
 @[noinline] def main : Var Input (F p2) → Circuit (F p2) (Var Output (F p2)) :=
   fixedBaseCircuitRnsF
 
-@[reducible] def allocations : Nat := 969459
-@[reducible] def constraints : Nat := 970403
+@[reducible] def allocations : Nat := 969433
+@[reducible] def constraints : Nat := 970377
 
 private theorem totalAllocs_eq : totalAllocsRnsF = allocations := by rfl
 

@@ -375,7 +375,7 @@ private theorem rawDigits_take8_len_sel (h : Solution.BabyJubJubScalarMulGF2.Dou
     (e : ProverEnvironment K) :
     ((Solution.BabyJubJubScalarMulGF2.DoubleYHint.rawDigits h e).2.take 8).length = 8 := by
   have hq8 := Solution.BabyJubJubScalarMulGF2.DoubleYHint.ofNat_spec
-    Solution.BabyJubJubScalarMulGF2.FusedWholeHint.q_lt_base8
+    (by decide : q < Solution.BabyJubJubScalarMulGF2.DoubleYHint.base ^ 8)
   simp only [Solution.BabyJubJubScalarMulGF2.DoubleYHint.rawDigits, List.length_take,
     (divmod_rem_bounded_len (ofNat q 8) _ 16 9 512 hq8.1).2]
   norm_num
