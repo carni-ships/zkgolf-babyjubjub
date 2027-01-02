@@ -38,11 +38,12 @@ theorem reads_pad29 {n : ℕ} {w : Word 29} (hw : ReadsW n w) : ReadsW n (pad29 
   simp only [pad29, Vector.getElem_ofFn]
   split_ifs with h
   · exact hw i h
-  · simp [Reads]
+  · exact Reads.const n 0
 
 theorem trunc29_pad29 (w : Word 29) : truncPow2 h29_le (pad29 w) = w := by
   ext i hi
-  simp [truncPow2, GF2RnsOps.sliceWord, pad29, hi]
+  change (pad29 w)[i]'(lt_of_lt_of_le hi h29_le) = w[i]'hi
+  simp only [pad29, Vector.getElem_ofFn, dif_pos hi]
 
 /-- Multiply by constant `c` computing the `p2` limb only modulo `2 ^ 29` (saves `22 A / 22 C` for `q - v4Nat`). -/
 def rnsMulConstLow29 (c : ℕ) (a : RnsVal) : Circuit K RnsVal := do
@@ -58,6 +59,10 @@ def rnsMulConstLow29Cost (c : ℕ) : Count :=
 def rnsMulConstLow29Elab (c : ℕ) : ℕ :=
   evalPow2RowsElab 29 (nafPow2RowCount 29 c) (nafPow2Bias 29 c) +
   pairMulConstElab c pairWs + fermMulConstElab c fermWs
+
+private theorem count_add_zero (c : Count) : c + Count.zero = c := by cases c; rfl
+private theorem count_add_assoc (a b c : Count) : (a + b) + c = a + (b + c) := by
+  cases a; cases b; cases c; change Count.mk _ _ = Count.mk _ _; simp [Nat.add_assoc]
 
 theorem rnsMulConstLow29_cost (c : ℕ) (a : RnsVal) :
     CostIs (rnsMulConstLow29 c a) (rnsMulConstLow29Cost c) :=
@@ -127,6 +132,7 @@ theorem rnsMulConstLow29_complete (env : ProverEnvironment K) (c : ℕ) {a : Rns
     hpairs, hferms⟩
 
 /-- Soundness wrapper for `rnsAssertQuadLinZeroP2 (pw := 29)` with a single `Low29Represents` linear operand. -/
+set_option maxHeartbeats 800000 in
 theorem assertEdYLow29_sound (env : Environment K)
     (yR vR c2uR kYR : RnsVal) (qConst : ℕ) (vy vv vc vk : ℤ)
     (hy : RnsRepresents env yR vy) (hv : RnsRepresents env vR vv)
@@ -156,7 +162,7 @@ theorem assertEdYLow29_sound (env : Environment K)
         nafPow2Rows (negModConst .pow2 29 qConst) (truncPow2 h29_le kYR.p2)) -
         nafPow2Bias 29 (negModConst .pow2 29 qConst) ≡
         vy * vv + vc - (qConst : ℤ) * vk [ZMOD (modVal .pow2 29 : ℤ)] := by
-      simp only [listWordSum_append]
+      rw [listWordSum_append, listWordSum_append]
       convert h1 using 1 <;> ring
     exact hcong.symm.trans h2
   have hzero := rns_trunc_eq_zero_of_abs_lt (pw := 29) h29_pos
@@ -167,6 +173,7 @@ theorem assertEdYLow29_sound (env : Environment K)
   exact soundJudge.pure () hzero
 
 /-- Completeness wrapper for `rnsAssertQuadLinZeroP2 (pw := 29)` with a single `Low29Represents` linear operand. -/
+set_option maxHeartbeats 800000 in
 theorem assertEdYLow29_complete (env : ProverEnvironment K)
     (yR vR c2uR kYR : RnsVal) (qConst : ℕ) (vy vv vc vk : ℤ)
     (hy : RnsRepresents env.toEnvironment yR vy) (hv : RnsRepresents env.toEnvironment vR vv)
@@ -188,7 +195,7 @@ theorem assertEdYLow29_complete (env : ProverEnvironment K)
         nafPow2Rows (negModConst .pow2 29 qConst) (truncPow2 h29_le kYR.p2)) -
         nafPow2Bias 29 (negModConst .pow2 29 qConst) ≡
         vy * vv + vc - (qConst : ℤ) * vk [ZMOD (modVal .pow2 29 : ℤ)] := by
-      simp only [listWordSum_append]
+      rw [listWordSum_append, listWordSum_append]
       convert h1 using 1 <;> ring
     rw [hzero] at hcong
     simpa [sub_zero, Nat.cast_zero] using hcong)) fun _ _ => ?_
