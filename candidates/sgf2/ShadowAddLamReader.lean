@@ -485,15 +485,13 @@ theorem eval_selectedAddLamFirstHintIR_agrees_pointwise (u1 u2 v2 : Word 254)
   have hv' := selectedDigitValues_eq_wordDigits flags sign rows 254 env v2 (by omega) hv
   rw [eval_selectedAddLamFirstHintIR,
       Solution.BabyJubJubScalarMulGF2.WeierWitgenHint.eval_weierAddLamFirstHintIR]
-  simp only [selectedAddLamHintValue, hu', hv',
-    Solution.BabyJubJubScalarMulGF2.WeierWitgenHint.weierAddLamFirstHintValue,
-    weierAddLamRaw, selectedAddLamRaw, Expression.eval, ZMod.val_zero, if_true]
-  apply pairBitsVec510_addc_lval
+  rw [selectedAddLamHintValue, hu', hv',
+    Solution.BabyJubJubScalarMulGF2.WeierWitgenHint.weierAddLamFirstHintValue]
+  simp only [weierAddLamRaw, selectedAddLamRaw, Expression.eval, ZMod.val_zero, if_true]
+  refine pairBitsVec510_addc_lval _ _ _ _ ?_ (by norm_num)
   · have hpair := Solution.BabyJubJubScalarMulGF2.DoubleYHint.rawPair_spec h env
     rw [Solution.BabyJubJubScalarMulGF2.DoubleYHint.rawDigits_lval]
-    have : (2:ℕ)^255 < (2:ℕ)^256 := Nat.pow_lt_pow_right (by norm_num) (by norm_num)
-    omega
-  · norm_num
+    exact Nat.lt_trans hpair.1 (by norm_num) 
 
 theorem eval_selectedAddLamFirstHintIR_read_invariant {n : ℕ} (u1 : Word 254)
     (flags : Word 8) (sign : Wire) (rows : Vector (MontWire × MontWire) 8)
