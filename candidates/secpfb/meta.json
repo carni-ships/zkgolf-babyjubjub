@@ -1,0 +1,8 @@
+{
+  "slug": "secp256k1-fixed-base-scalar-mul",
+  "base_id": "98ff9c02-f0b4-4293-8561-97f6cdd3ebb5",
+  "allocations": 12296,
+  "constraints": 12332,
+  "description": "FinalShift carry range check 61 -> 59 (24,632.0 -> 24,628.0)",
+  "submit": true
+}
