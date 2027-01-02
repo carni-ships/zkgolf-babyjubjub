@@ -35,7 +35,7 @@ private lemma chain_congr {i i' : Inputs CF} {t t' : GLVBuildTable.Table CF}
 
 attribute [local irreducible] RefinedOddTable.circuit AggModes.circuit TerminalGroupedChain.circuit TerminalGroupedCheck.circuit TableFreeTable.elaborated
 
-def cost : Count := ⟨77318,83746⟩
+def cost : Count := ⟨77286,83714⟩
 private theorem costWith
     (odd : FormalCircuit CF GLVBuildTable.Inputs TableFreeTable.Out)
     (mode : FormalAssertion CF Modes.Inputs) (chain : FormalCircuit CF Radix16Chain.Inputs TerminalGroupedOutput.Outputs)
