@@ -1699,10 +1699,17 @@ theorem montStepB_complete (env : ProverEnvironment Host) (cBits : ℕ) (hc : 2 
   have hlam_lt_q : rSl.1 < q := by rw [hslSpec.1]; exact ZMod.val_lt _
   have hlam_lt : rSl.1 < 2 ^ 254 := lt_trans hlam_lt_q (by decide)
   have hk1_lt : rSl.2 < 2 ^ 260 := hslSpec.2.2
-  have hk1_hi_lt : rSl.2 / 2 ^ 132 < 2 ^ 128 := by omega
+  have hk1_hi_lt : rSl.2 / 2 ^ 132 < 2 ^ 128 := Nat.div_lt_of_lt_mul (by rw [← Nat.pow_add]; exact hk1_lt)
   have hsl0_val : (slW[0].eval env.toEnvironment).val = rSl.1 := by
-    exact @crt4Slope_eval_eq env sign acc.x xQ.2 (pack2 acc.y0) (pack2 yQ.2) acc.S0 acc.S1 acc.SP
-      vxP vxQ y0_nat vyQU vs0u vs1u vsp rfl hxQ_256 hy0_256 rfl rfl rfl rfl slW hslW hlam_lt
+    have h0 := crt4Slope_get0 env sign acc.x xQ.2 (pack2 acc.y0) (pack2 yQ.2) acc.S0 acc.S1 acc.SP slW hslW
+    have hv := crt4SlopeValue_eq_vec sign acc.x xQ.2 (pack2 acc.y0) (pack2 yQ.2) acc.S0 acc.S1 acc.SP env
+    rw [h0, hv]
+    dsimp only []
+    have hxP_eq' : WitgenNat.lval (recoverWideXRawList (fun i => ((acc.x i + constWire (2 ^ 72)).eval env.toEnvironment).val % 2 ^ 96)) = vxP := rfl
+    rw [hxP_eq', hxQ_256, hy0_256]
+    change ((rSl.1 % 2 ^ 254 : ℕ) : Host).val = rSl.1
+    rw [Nat.mod_eq_of_lt hlam_lt]
+    exact ZMod.val_natCast_of_lt (lt_trans hlam_lt (by decide))
   apply completeJudge.bind (unpack4_16_complete env slW[0] (by rw [hsl0_val]; exact hlam_lt))
   intro lamPair ⟨hlam', hlam16'⟩
   let lam := lamPair.1
