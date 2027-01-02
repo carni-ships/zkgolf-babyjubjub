@@ -1,0 +1,7 @@
+  The `ring` tactic failed to close the goal. Use `ring_nf` to obtain a normal form.
+  The `ring` tactic failed to close the goal. Use `ring_nf` to obtain a normal form.
+error: Solution/BabyJubJubScalarMulGF2/ShadowAddLamReader.lean:491:2: (deterministic) timeout at `whnf`, maximum number of heartbeats (6000000) has been reached
+error: Lean exited with code 1
+error: Solution/BabyJubJubScalarMulGF2/TangentReplacementComplete.lean:313:0: (deterministic) timeout at `whnf`, maximum number of heartbeats (24000000) has been reached
+error: Lean exited with code 1
+error: build failed
