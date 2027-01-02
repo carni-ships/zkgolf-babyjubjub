@@ -105,7 +105,7 @@ theorem rnsMulConstLow29_safe {n : ℕ} (c : ℕ) {a : RnsVal} (ha : RnsReads n 
      pairReads_mono (le_trans hm3 hm4) hpairs,
      fermReads_mono hm4 hferms⟩
 
-set_option maxHeartbeats 800000 in
+set_option maxHeartbeats 4000000 in
 theorem rnsMulConstLow29_sound (env : Environment K) (c : ℕ) {a : RnsVal} {va : ℤ}
     (ha : RnsRepresents env a va) :
     soundJudge env (rnsMulConstLow29 c a) (fun r => Low29Represents env r ((c : ℤ) * va)) :=
@@ -120,7 +120,7 @@ theorem rnsMulConstLow29_sound (env : Environment K) (c : ℕ) {a : RnsVal} {va 
       ((wordVal_truncPow2_mod env h29_le a.p2 ha.1).mul_left (c : ℤ))),
     hpairs, hferms⟩
 
-set_option maxHeartbeats 800000 in
+set_option maxHeartbeats 4000000 in
 theorem rnsMulConstLow29_complete (env : ProverEnvironment K) (c : ℕ) {a : RnsVal} {va : ℤ}
     (ha : RnsRepresents env.toEnvironment a va) :
     completeJudge env (rnsMulConstLow29 c a) (fun r => Low29Represents env.toEnvironment r ((c : ℤ) * va)) :=
@@ -135,7 +135,7 @@ theorem rnsMulConstLow29_complete (env : ProverEnvironment K) (c : ℕ) {a : Rns
       ((wordVal_truncPow2_mod env.toEnvironment h29_le a.p2 ha.1).mul_left (c : ℤ))),
     hpairs, hferms⟩
 
-set_option maxHeartbeats 800000 in
+set_option maxHeartbeats 4000000 in
 /-- Soundness wrapper for `rnsAssertQuadLinZeroP2 (pw := 29)` with a single `Low29Represents` linear operand. -/
 theorem assertEdYLow29_sound (env : Environment K)
     (yR vR c2uR kYR : RnsVal) (qConst : ℕ) (vy vv vc vk : ℤ)
@@ -176,7 +176,7 @@ theorem assertEdYLow29_sound (env : Environment K)
     habs
   exact soundJudge.pure () hzero
 
-set_option maxHeartbeats 800000 in
+set_option maxHeartbeats 4000000 in
 /-- Completeness wrapper for `rnsAssertQuadLinZeroP2 (pw := 29)` with a single `Low29Represents` linear operand. -/
 theorem assertEdYLow29_complete (env : ProverEnvironment K)
     (yR vR c2uR kYR : RnsVal) (qConst : ℕ) (vy vv vc vk : ℤ)
@@ -191,18 +191,22 @@ theorem assertEdYLow29_complete (env : ProverEnvironment K)
     h.trans ((wordVal_truncPow2_mod E h29_le yR.p2 hy.1).mul (wordVal_truncPow2_mod E h29_le vR.p2 hv.1)))
     fun qrows hqr => ?_
   refine completeJudge.bind (assertZeroModRows_complete .pow2 env h29_pos _ _ (by
-    have h1 := ((hqr.add (by simpa only [listWordSum, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero] using hc.1)).add
+    have hc1 : listWordSum E [truncPow2 h29_le c2uR.p2] ≡ vc [ZMOD (modVal .pow2 29 : ℤ)] := by
+      simpa only [listWordSum, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero] using hc.1
+    have hneg : listWordSum E (nafPow2Rows (negModConst .pow2 29 qConst) (truncPow2 h29_le kYR.p2)) -
+        (nafPow2Bias 29 (negModConst .pow2 29 qConst) : ℤ) ≡
+        -(qConst : ℤ) * vk [ZMOD (modVal .pow2 29 : ℤ)] :=
       ((listWordSum_nafPow2Rows E (negModConst .pow2 29 qConst) (truncPow2 h29_le kYR.p2)).trans
-        ((negModConst_mod .pow2 h29_pos qConst).mul (wordVal_truncPow2_mod E h29_le _ hk.1)))).sub_right
-      (nafPow2Bias 29 (negModConst .pow2 29 qConst))
+        ((negModConst_mod .pow2 h29_pos qConst).mul (wordVal_truncPow2_mod E h29_le _ hk.1)))
+    have h1 := (hqr.add hc1).add hneg
     have hcong : listWordSum E (qrows ++ [truncPow2 h29_le c2uR.p2] ++
         nafPow2Rows (negModConst .pow2 29 qConst) (truncPow2 h29_le kYR.p2)) -
-        nafPow2Bias 29 (negModConst .pow2 29 qConst) ≡
+        (nafPow2Bias 29 (negModConst .pow2 29 qConst) : ℤ) ≡
         vy * vv + vc - (qConst : ℤ) * vk [ZMOD (modVal .pow2 29 : ℤ)] := by
       rw [listWordSum_append, listWordSum_append]
       convert h1 using 1 <;> ring
     rw [hzero] at hcong
-    simpa [sub_zero, Nat.cast_zero] using hcong)) fun _ _ => ?_
+    exact hcong)) fun _ _ => ?_
   refine completeJudge.bind (assertPairQuadLinZero_complete env pairWs_pos (.mul yR vR).toPair [c2uR.pairs] [] kYR.pairs qConst 0
     (vy * vv) vk [vc] [] ⟨_, _, hy.2.1, hv.2.1, rfl⟩ (.cons hc.2.1 .nil) .nil hk.2.1
     (by simpa [List.sum_cons, List.sum_nil, add_zero, sub_zero] using hzero)) fun _ _ => ?_
