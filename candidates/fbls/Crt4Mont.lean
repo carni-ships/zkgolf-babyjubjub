@@ -1569,6 +1569,29 @@ private theorem crt4Slope_hsl0_val_of_eq {a : Host} {r : ℕ × ℕ} {v : Vector
   have h := crt4Slope_hsl0_of_eq h1 h2 hlam
   rw [h]; exact ZMod.val_natCast_of_lt (lt_trans hlam (by decide))
 
+private theorem crt4Slope_eval_eq (env : ProverEnvironment Host)
+    (sign : Bool) (xPrev : Fin 8 → Wire) (xQ y0P yQP S0 S1 SP : Wire)
+    (vxP vxQ y0_nat vyQU vs0u vs1u vsp : ℕ)
+    (hxPrev : WitgenNat.lval (recoverWideXRawList (fun i => ((xPrev i + constWire (2 ^ 72)).eval env.toEnvironment).val % 2 ^ 96)) = vxP)
+    (hxQ : (xQ.eval env.toEnvironment).val % 2 ^ 256 = vxQ)
+    (hy0 : (y0P.eval env.toEnvironment).val % 2 ^ 256 = y0_nat)
+    (hvyQU : ((yQP + constWire q).eval env.toEnvironment).val % 2 ^ 256 = vyQU)
+    (hvs0 : ((S0 + constWire (2 ^ 246)).eval env.toEnvironment).val % 2 ^ 256 = vs0u)
+    (hvs1 : ((S1 + constWire (2 ^ 246)).eval env.toEnvironment).val % 2 ^ 256 = vs1u)
+    (hvsp : (SP.eval env.toEnvironment).val % 2 ^ 256 = vsp)
+    (slW : Vector Wire 1)
+    (hslW : ∀ i : Fin 1, (slW[i]).eval env.toEnvironment = ((crt4SlopeIR sign xPrev xQ y0P yQP S0 S1 SP).eval env)[i])
+    (hlam_lt : (crt4SlopeRaw sign vxP vxQ y0_nat vyQU vs0u vs1u vsp).1 < 2 ^ 254) :
+    (slW[0].eval env.toEnvironment).val = (crt4SlopeRaw sign vxP vxQ y0_nat vyQU vs0u vs1u vsp).1 := by
+  have h0 := crt4Slope_get0 env sign xPrev xQ y0P yQP S0 S1 SP slW hslW
+  have hv := crt4SlopeValue_eq_vec sign xPrev xQ y0P yQP S0 S1 SP env
+  rw [h0, hv]
+  dsimp only []
+  rw [hxPrev, hxQ, hy0, hvyQU, hvs0, hvs1, hvsp]
+  change (((crt4SlopeRaw sign vxP vxQ y0_nat vyQU vs0u vs1u vsp).1 % 2 ^ 254 : ℕ) : Host).val = _
+  rw [Nat.mod_eq_of_lt hlam_lt]
+  exact ZMod.val_natCast_of_lt (lt_trans hlam_lt (by decide))
+
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 12000000 in
 theorem montStepB_complete (env : ProverEnvironment Host) (cBits : ℕ) (hc : 2 ^ cBits < scalarPrime) (hc_lo : 1 ≤ cBits) (hc_hi : cBits ≤ 80)
@@ -1677,23 +1700,9 @@ theorem montStepB_complete (env : ProverEnvironment Host) (cBits : ℕ) (hc : 2 
   have hlam_lt : rSl.1 < 2 ^ 254 := lt_trans hlam_lt_q (by decide)
   have hk1_lt : rSl.2 < 2 ^ 260 := hslSpec.2.2
   have hk1_hi_lt : rSl.2 / 2 ^ 132 < 2 ^ 128 := by omega
-  have hraw2 : crt4SlopeRaw sign vxP
-      (((xQ.2).eval env.toEnvironment).val % 2 ^ 256)
-      (((pack2 acc.y0).eval env.toEnvironment).val % 2 ^ 256)
-      (((pack2 yQ.2 + constWire q).eval env.toEnvironment).val % 2 ^ 256)
-      (((acc.S0 + constWire (2 ^ 246)).eval env.toEnvironment).val % 2 ^ 256)
-      (((acc.S1 + constWire (2 ^ 246)).eval env.toEnvironment).val % 2 ^ 256)
-      ((acc.SP.eval env.toEnvironment).val % 2 ^ 256) = rSl :=
-    (congrArg (fun b => crt4SlopeRaw sign vxP b (((pack2 acc.y0).eval env.toEnvironment).val % 2 ^ 256) vyQU vs0u vs1u vsp) hxQ_256).trans
-     (congrArg (fun c => crt4SlopeRaw sign vxP vxQ c vyQU vs0u vs1u vsp) hy0_256)
-  have hvec0 := crt4SlopeValue_eq_vec sign acc.x xQ.2 (pack2 acc.y0) (pack2 yQ.2) acc.S0 acc.S1 acc.SP env
-  have hvec : crt4SlopeValue sign acc.x xQ.2 (pack2 acc.y0) (pack2 yQ.2) acc.S0 acc.S1 acc.SP env =
-      #v[((rSl.1 % 2 ^ 254 : ℕ) : Host), ((rSl.2 % 2 ^ 132 : ℕ) : Host), (((rSl.2 / 2 ^ 132) % 2 ^ 128 : ℕ) : Host)] := by
-    rw [hvec0]
-    dsimp only []
-    rw [hraw2]
   have hsl0_val : (slW[0].eval env.toEnvironment).val = rSl.1 :=
-    crt4Slope_hsl0_val_of_eq hslW_val hvec hlam_lt
+    crt4Slope_eval_eq env sign acc.x xQ.2 (pack2 acc.y0) (pack2 yQ.2) acc.S0 acc.S1 acc.SP
+      vxP vxQ y0_nat vyQU vs0u vs1u vsp rfl hxQ_256 hy0_256 rfl rfl rfl rfl slW hslW hlam_lt
   apply completeJudge.bind (unpack4_16_complete env slW[0] (by rw [hsl0_val]; exact hlam_lt))
   intro lamPair ⟨hlam', hlam16'⟩
   let lam := lamPair.1
