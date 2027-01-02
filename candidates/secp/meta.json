@@ -1,0 +1,8 @@
+{
+  "slug": "secp256k1-scalar-mul",
+  "base_id": "2f340d67-965c-4e81-b260-0c136a46c5e6",
+  "allocations": 78398,
+  "constraints": 84832,
+  "description": "Cut 2: drop y0 zero-mux in TableFreeCanonNoXBitsMux (163,294.0 -> 163,230.0)",
+  "submit": true
+}
